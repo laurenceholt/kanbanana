@@ -2,6 +2,12 @@
 
 Compatibility is based on dated observations and tests, not an official integration contract. The native-use matrix below records the September source-beta checks; later automated checks are listed separately.
 
+## Reader exit recovery — 30 November 2026
+
+Version `0.4.10`, build `14`, removes an unbounded Foundation `waitUntilExit()` dependency. A live 0.4.8 instance had no reader children but retained three waits for their exits; reconnect could not finish. An independent read-only scan found the missing updates, and restarting the installed app imported them. The replacement uses a termination callback plus a process-liveness fallback, with one-time completion and bounded TERM-to-KILL escalation. No source records or curation are rewritten by recovery.
+
+All 119 Swift tests pass locally with warnings as errors, including natural exit and forced termination with the normal notification deliberately disabled. CI, notarization, installed-app verification and MacBook Air acceptance are tracked in the 0.4.10 draft release; Air acceptance remains required before publication.
+
 ## 0.4.9 release candidate — 25 November 2026
 
 App version `0.4.9`, build `13`, collects the daily-use stability fixes. Local validation passed **118 Swift tests** with warnings as errors and **61 Python tests** under the bundled runtime. The read-only reader passed an isolated empty-source smoke check. The full Git history and the candidate diff passed secret scanning. Fictional Focus/Projects screenshots were regenerated and visually checked; the existing demo remains a 56-second portrait H.264/AAC video and its transcript makes no public-download or ChatGPT-support claim.
@@ -10,7 +16,7 @@ ChatGPT is explicitly opt-in on fresh installs and upgrades without recorded con
 
 Current CI targets macOS 15 and 26 after GitHub retired macOS 14 runners on 2 November 2026. macOS 14 remains the deployment minimum, but its latest automated evidence is the September run below. The native titlebar regression test measures the actual titlebar height rather than assuming an OS-specific offset.
 
-Developer ID signing succeeds. Apple notarization is currently blocked before upload by HTTP 403 (required agreement missing/expired), despite the developer account page showing active membership and accepted agreements. Do not distribute this candidate until notarization and Gatekeeper validation succeed. GitHub CI and private MacBook Air acceptance are separate remaining gates; the release draft carries their latest status. Your existing installed 0.4.8 app has not been replaced during candidate preparation.
+Developer ID signing, notarization, stapling and Gatekeeper checks passed on November 25 after the App Store Connect agreement was accepted. Both macOS 15 and 26 CI jobs passed ([run](https://github.com/laurenceholt/kanbanana/actions/runs/45725939204)). The 0.4.9 draft is superseded by 0.4.10 before MacBook Air acceptance; do not publish it.
 
 ## Limited ChatGPT catalog integration — 9 November 2026
 

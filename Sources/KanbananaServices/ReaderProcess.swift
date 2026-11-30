@@ -65,11 +65,14 @@ package final class ProcessReaderConnection: ReaderConnection, @unchecked Sendab
     private let lock = NSLock()
     private let finished = DispatchGroup()
     private var cancelled = false
+    private var exited = false
+    private let exitMonitor = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
     // Accessed only on queue, after its initial launch operation.
     private var launchError: (any Error)?
     private var closed = false
 
-    package init(executable: URL, arguments: [String]) {
+    // Disabling notifications lets tests exercise the missed-notification path.
+    package init(executable: URL, arguments: [String], useTerminationHandler: Bool = true) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = executable
@@ -80,23 +83,49 @@ package final class ProcessReaderConnection: ReaderConnection, @unchecked Sendab
         self.process = process
         self.pipe = pipe
         finished.enter()
+        if useTerminationHandler {
+            process.terminationHandler = { [weak self] _ in self?.recordExit() }
+        }
+        // Foundation's waitUntilExit can remain blocked after the OS has already
+        // reaped a worker. Neither reconnect nor Quit may depend on that wait.
+        // This fallback also handles a lost/delayed termination notification.
+        exitMonitor.schedule(deadline: .now() + 1, repeating: 1)
+        exitMonitor.setEventHandler { [weak self] in self?.checkForExit() }
+        exitMonitor.resume()
         queue.async { [self] in
             do {
                 try lock.withLock {
                     guard !cancelled else { throw CancellationError() }
                     try process.run()
                 }
-                // Reaping must not depend on another read being requested: the
-                // consumer may cancel while the worker is blocked on a full pipe.
-                DispatchQueue.global(qos: .utility).async { [self] in
-                    process.waitUntilExit()
-                    finished.leave()
-                }
             } catch {
                 launchError = error
-                finished.leave()
+                recordExit()
             }
         }
+    }
+
+    private func recordExit() {
+        let first = lock.withLock {
+            guard !exited else { return false }
+            exited = true
+            return true
+        }
+        if first {
+            exitMonitor.cancel()
+            finished.leave()
+        }
+    }
+
+    private func checkForExit() {
+        let gone = lock.withLock {
+            guard !exited else { return false }
+            // PID is zero until launch. Never interpret that as a process to kill.
+            let pid = process.processIdentifier
+            guard pid > 0 else { return false }
+            return !process.isRunning || (kill(pid, 0) == -1 && errno == ESRCH)
+        }
+        if gone { recordExit() }
     }
 
     private func nextChunk() async throws -> Data? {
@@ -113,11 +142,14 @@ package final class ProcessReaderConnection: ReaderConnection, @unchecked Sendab
     private func cancel() {
         lock.withLock {
             cancelled = true
-            if process.isRunning { process.terminate() }
+            if !exited && process.isRunning {
+                let pid = process.processIdentifier
+                if pid > 0 && !(kill(pid, 0) == -1 && errno == ESRCH) { process.terminate() }
+            }
         }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.5) { [self] in
             lock.withLock {
-                if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
+                if !exited && process.isRunning && process.processIdentifier > 0 { _ = kill(process.processIdentifier, SIGKILL) }
             }
         }
     }

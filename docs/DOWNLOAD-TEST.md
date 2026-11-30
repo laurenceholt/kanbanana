@@ -2,9 +2,9 @@
 
 Use the exact release artifact on an Apple Silicon Mac running macOS 14 or later. A second physical Mac is required before advertising broader binary compatibility. Do not use real conversation screenshots or exports in public reports.
 
-## Guided MacBook Air test for 0.4.9 (build 13)
+## Guided MacBook Air test for 0.4.10 (build 14)
 
-We will do these stages one at a time. Do not start until the draft release contains the **notarized** `kanbanana-0.4.9-arm64.dmg`. Sign in to GitHub as the repository owner to access an unpublished draft; it is not a public download.
+We will do these stages one at a time. Do not start until the draft release contains the **notarized** `kanbanana-0.4.10-arm64.dmg`. Sign in to GitHub as the repository owner to access an unpublished draft; it is not a public download.
 
 ### Stage 1 — install and open
 

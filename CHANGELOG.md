@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.10-beta.1 (release candidate)
+
+App version `0.4.10`, build `14`. Supersedes 0.4.9 for private acceptance testing.
+
+- Recover from missed reader-process exit notifications without blocking reconnect, Retry or Quit indefinitely. Preserve projects, notes and card curation.
+- Test natural exit and forced termination with the normal exit notification deliberately disabled.
+
 ## 0.4.9-beta.1 (release candidate)
 
 App version `0.4.9`, build `13`. Prepared for private MacBook Air acceptance testing; no public download until that test passes.

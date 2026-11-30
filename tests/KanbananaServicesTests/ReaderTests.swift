@@ -177,3 +177,28 @@ private func config(disabled: Set<String> = []) -> ReaderConfiguration {
     #expect(snapshot.cards[0].requests.isEmpty && snapshot.cards[0].response.isEmpty)
     #expect(!snapshot.inventoryComplete)
 }
+
+// Fault injection: no Foundation termination callback is delivered. A dead
+// worker must still release stop() so the supervisor can launch its replacement.
+@Test(arguments: [false, true]) func processExitWithoutNotificationStillAllowsStopAndReplacement(killed: Bool) async throws {
+    for _ in 0..<3 {
+        let script = "import os,time; print(os.getpid(),flush=True)" + (killed ? "; time.sleep(60)" : "")
+        let connection = ProcessReaderConnection(executable: URL(fileURLWithPath: "/usr/bin/python3"),
+            arguments: ["-I", "-B", "-u", "-c", script], useTerminationHandler: false)
+        var bytes = Data()
+        var child: Int32?
+        for try await chunk in connection.output {
+            bytes.append(chunk)
+            if killed, child == nil, bytes.contains(10) {
+                child = Int32(String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+                #expect(kill(try #require(child), SIGKILL) == 0)
+            }
+        }
+        let pid = try #require(Int32(String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)))
+        let start = ContinuousClock.now
+        await connection.stop()
+        #expect(start.duration(to: .now) < .seconds(3))
+        #expect(kill(pid, 0) == -1)
+        #expect(errno == ESRCH)
+    }
+}

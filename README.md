@@ -14,7 +14,7 @@ kanbanana puts those conversations on one board. See what needs you, read a shor
 
 *Screenshots and demo use fictional conversations.*
 
-**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.9** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
+**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.10** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
 
 ## A small place to pick up the thread
 

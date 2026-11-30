@@ -1,6 +1,6 @@
 # Public launch checklist
 
-The source repository is public. The **0.4.9 (build 13)** candidate is being prepared as a private GitHub draft release, `v0.4.9-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
+The source repository is public. The **0.4.10 (build 14)** candidate is being prepared as a private GitHub draft release, `v0.4.10-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
 
 ## Supported first downloadable beta
 
@@ -15,9 +15,9 @@ The source repository is public. The **0.4.9 (build 13)** candidate is being pre
 - [x] Public source, architecture/contribution/privacy/security documentation and bundled asset/runtime licenses already exist.
 - [x] A fictional-data, phone-friendly demo and screenshots already exist.
 - [x] Developer ID and notarization setup previously verified; reuse existing credentials.
-- [x] Select current stability fixes and prepare 0.4.9/build 13 on `codex/release-0.4.9`.
+- [x] Select current stability fixes and prepare 0.4.10/build 14 on `codex/release-0.4.10`.
 - [x] Make ChatGPT monitoring explicitly opt-in and test upgrade behavior.
-- [x] Pass local Swift/Python tests and secret scanning on the final candidate (118 Swift / 61 Python; November 25).
+- [x] Pass local Swift/Python tests and secret scanning on the final candidate (119 Swift / 61 Python; November 30).
 - [ ] Pass GitHub CI for the candidate commit on macOS 15 and 26.
 - [ ] Sign and notarize the exact ZIP and DMG; validate stapled tickets, Gatekeeper and SHA-256 checksums.
 - [ ] Put the artifacts and release notes in an **unpublished draft** for owner-only testing.
