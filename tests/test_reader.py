@@ -211,6 +211,40 @@ class ReaderTests(unittest.TestCase):
     def final_response(self, key="final", text="The build agent is working; I will send it when verified."):
         return {"type": "assistant", "uuid": key, "timestamp": "2026-09-08T12:00:01Z", "message": {"stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}
 
+    def test_claude_plugin_inventory_is_not_a_broken_session(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(r, "HOME", Path(directory)):
+            base = Path(directory) / "Library/Application Support/Claude/claude-code-sessions"
+            base.mkdir(parents=True)
+            (base / "account-plugins-sent.json").write_text('["example"]')
+            self.assertTrue(r.claude_cards(0).inventory_complete)
+            (base / "local_broken.json").write_text('[]')
+            self.assertFalse(r.claude_cards(0).inventory_complete)
+
+    def test_claude_interruption_is_not_a_new_request_and_resumes(self):
+        marker = "[Request interrupted by user for tool use]"
+        records = [self.user("ask", "Run this"), self.user("stop", [{"type": "text", "text": marker}])]
+        result = r.parse_claude(records)
+        self.assertEqual(result[1:4], ("needsMe", "Interrupted", ""))
+        self.assertEqual([req["id"] for req in result[0]], ["ask"])
+        self.assertEqual(result[5], "stop")
+        self.assertEqual(r.parse_claude(records + [self.user("next", "Continue")])[1], "running")
+        self.assertEqual(r.parse_claude(records + [self.final_response()])[1], "ready")
+        self.assertEqual(r.parse_claude([self.user("quote", "Why did this say " + marker)])[1], "running")
+
+    def test_claude_task_stop_requires_matching_success_before_delivery(self):
+        start = [self.user("ask", "Build"), self.async_shell("server")]
+        stop = {"type": "assistant", "uuid": "stop", "message": {"content": [
+            {"type": "tool_use", "id": "call", "name": "TaskStop", "input": {"task_id": "server"}}]}}
+        def result(call="call", target="server", error=False, message="Successfully stopped task: server"):
+            return self.user("receipt", [{"type": "tool_result", "tool_use_id": call, "is_error": error}],
+                             toolUseResult={"task_id": target, "task_type": "local_bash", "message": message})
+        success = start + [stop, result()]
+        self.assertEqual(r.parse_claude(success)[1], "needsMe")
+        self.assertEqual(r.parse_claude(success + [self.final_response(text="Built.")])[1], "ready")
+        for receipt in [result(call="other"), result(target="other"), result(error=True), result(message="Failed")]:
+            self.assertEqual(r.parse_claude(start + [stop, receipt, self.final_response()])[1], "running")
+        self.assertEqual(r.parse_claude(start + [self.async_shell("tests"), stop, result(), self.final_response()])[1], "running")
+
     def test_claude_background_agent_outlasts_parent_end_turn_and_quiet_period(self):
         records = [self.user("request", "Build the interactive"), self.async_agent("builder"), self.final_response()]
         parsed = r.parse_claude(records)

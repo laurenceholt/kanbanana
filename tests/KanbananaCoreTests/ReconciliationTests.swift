@@ -98,3 +98,29 @@ private func card(_ provider: String = "claude") -> Conversation {
     #expect(disposition.todoNote == "Keep this" && disposition.priority == true)
     #expect(Lifecycle.column(resumed.cards[0], disposition) == .unknown)
 }
+
+@Test func repairingClaudeInterruptionKeepsAcknowledgementUntilRealActivity() {
+    var old = card()
+    old.requests.append(RequestItem(id: old.eventID, text: "[Request interrupted by user for tool use]", time: 100))
+    var saved = SavedState()
+    saved.cards = [old]
+    saved.dispositions[old.id] = Disposition(acknowledgedRevision: old.revision, todoNote: "Keep", priority: true)
+    func update(_ incoming: Conversation, _ state: SavedState) -> SavedState {
+        BoardReconciler.apply(ProviderSnapshot(provider: .claude, cards: [incoming], health: ProviderHealth(.connected),
+            inventoryComplete: false, knownIDs: [old.id], scannedAt: 102, completeHistory: false), to: state)
+    }
+    var corrected = card()
+    corrected.state = .needsMe
+    corrected.reason = "Interrupted"
+    let next = update(corrected, saved)
+    #expect(next.cards[0].requests == corrected.requests)
+    #expect(Lifecycle.column(next.cards[0], next.dispositions[old.id]!) == .dealtWith)
+    #expect(next.dispositions[old.id]?.todoNote == "Keep")
+    #expect(next.dispositions[old.id]?.priority == true)
+    corrected.eventID = "another"
+    corrected.eventTime = 101
+    corrected.state = .ready
+    corrected.reason = "Response ready"
+    let resumed = update(corrected, next)
+    #expect(Lifecycle.column(resumed.cards[0], resumed.dispositions[old.id]!) == .ready)
+}

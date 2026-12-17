@@ -117,7 +117,10 @@ def claude_cards(cutoff, tracked_ids=()):
     # os.walk's error callback preserves denied subdirectories; Path.rglob may skip them.
     paths = []
     for directory, _, files in os.walk(base, onerror=cards.failed):
-        paths.extend(Path(directory) / name for name in files if name.endswith(".json"))
+        # Desktop also stores an account-level array of plugin identifiers
+        # here. It is not a session and must not invalidate the inventory.
+        paths.extend(Path(directory) / name for name in files
+                     if name.endswith(".json") and name != "account-plugins-sent.json")
     for path in paths:
         try:
             meta = json.loads(path.read_text())

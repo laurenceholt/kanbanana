@@ -101,6 +101,7 @@ class ClaudeParser:
     def __init__(self):
         self.requests, self.seen = [], set()
         self.pending_tasks = {}
+        self.stop_calls = {}
         self.state, self.reason, self.response, self.event_time, self.event_id = "unknown", "Status unavailable", "", 0, ""
         self.index = -1
 
@@ -130,8 +131,27 @@ class ClaudeParser:
         if typ == "user":
             content = msg.get("content", "")
             is_tool = isinstance(content, list) and any(x.get("type") == "tool_result" for x in content if isinstance(x, dict))
+            # Claude writes a synthetic user-role message when a tool is
+            # interrupted. It is neither a new request nor a completed turn.
+            if (isinstance(content, list) and len(content) == 1 and isinstance(content[0], dict)
+                    and content[0].get("type") == "text" and content[0].get("text") in
+                    ("[Request interrupted by user for tool use]", "[Request interrupted by user]")):
+                self.state, self.reason, self.response = "needsMe", "Interrupted", ""
+                self.event_time, self.event_id = when or self.event_time, key
+                return
             task_events = []
             result = item.get("toolUseResult")
+            if is_tool:
+                for block in content:
+                    if not isinstance(block, dict) or block.get("type") != "tool_result":
+                        continue
+                    target = self.stop_calls.pop(block.get("tool_use_id"), None)
+                    # A TaskStop attempt can fail. Only a matching, successful
+                    # result settles that task. Other work may still be running.
+                    if (target and not block.get("is_error") and isinstance(result, dict)
+                            and result.get("task_id") == target
+                            and str(result.get("message", "")).startswith("Successfully stopped task")):
+                        task_events.append((target, "stopped"))
             if is_tool and isinstance(result, dict):
                 if result.get("isAsync") and result.get("status") == "async_launched" and result.get("agentId"):
                     task_events.append((result["agentId"], "running"))
@@ -168,6 +188,12 @@ class ClaudeParser:
                 return
             self.event_time, self.event_id = when or self.event_time, key
             tools = [x.get("name") for x in blocks if isinstance(x, dict) and x.get("type") == "tool_use"]
+            for block in blocks:
+                if (isinstance(block, dict) and block.get("type") == "tool_use"
+                        and block.get("name") == "TaskStop" and isinstance(block.get("input"), dict)):
+                    target = block["input"].get("task_id")
+                    if isinstance(block.get("id"), str) and isinstance(target, str) and target in self.pending_tasks:
+                        self.stop_calls[block["id"]] = target
             if "AskUserQuestion" in tools:
                 self.state, self.reason = "needsMe", "Question"
                 self.response = "\n".join(filter(None, [text_content(blocks)] + [question_text(block.get("input")) for block in blocks if isinstance(block, dict) and block.get("name") == "AskUserQuestion"]))

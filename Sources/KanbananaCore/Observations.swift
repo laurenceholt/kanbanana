@@ -78,7 +78,22 @@ package enum BoardReconciler {
             }
             // Keep only the bounded latest report, never a full response history.
             card.response = String(card.response.suffix(20000))
-            var disposition = Lifecycle.reconcile(old, card, next.dispositions[card.id] ?? Disposition(),
+            var previous = old
+            var savedDisposition = next.dispositions[card.id] ?? Disposition()
+            // Earlier readers recorded Claude's interruption marker as a request.
+            // Remove it only when the reader confirms that same event. Changing
+            // the request ID during repair must not reopen acknowledged work.
+            if let old, card.provider == "claude", card.observationIssue == nil,
+               card.reason == "Interrupted", card.eventID == old.eventID, card.eventTime == old.eventTime,
+               let marker = old.requests.last, marker.id == card.eventID,
+               ["[Request interrupted by user for tool use]", "[Request interrupted by user]"].contains(marker.text) {
+                card.requests.removeAll { $0.id == marker.id }
+                if savedDisposition.acknowledgedRevision == old.revision { savedDisposition.acknowledgedRevision = card.revision }
+                if savedDisposition.manualRevision == old.revision { savedDisposition.manualRevision = card.revision }
+                if savedDisposition.todoRequestID == marker.id { savedDisposition.todoRequestID = card.requests.last?.id }
+                previous = card
+            }
+            var disposition = Lifecycle.reconcile(previous, card, savedDisposition,
                 now: snapshot.scannedAt, healthy: snapshot.health.canObserve && card.observationIssue == nil)
             if disposition.projectID == nil {
                 if let project = next.projects.first(where: {
