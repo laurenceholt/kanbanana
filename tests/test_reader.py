@@ -16,6 +16,9 @@ READER_ENTRY = Path(__file__).parents[1] / "Resources/reader.py"
 
 class ReaderTests(unittest.TestCase):
     def setUp(self):
+        opencode = patch("kanbanana_reader.opencode.cards", return_value=[])
+        opencode.start()
+        self.addCleanup(opencode.stop)
         patcher = patch("kanbanana_reader.chatgpt.cards", return_value=[])
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -459,6 +462,12 @@ if __name__ == "__main__":
     unittest.main()
 
 class ReleaseReaderTests(unittest.TestCase):
+    def setUp(self):
+        for provider in ("opencode", "chatgpt"):
+            source = patch("kanbanana_reader." + provider + ".cards", return_value=[])
+            source.start()
+            self.addCleanup(source.stop)
+
     def test_disabled_provider_never_reads_its_store(self):
         with patch.object(r, "DISABLED_PROVIDERS", {"claude"}), patch.object(r, "claude_cards") as claude, patch.object(r, "codex_cards", return_value=[]):
             result = r.scan()

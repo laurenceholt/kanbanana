@@ -3,10 +3,10 @@ import Testing
 import KanbananaCore
 
 @Test func chatGPTRequiresExplicitOptInOnNewAndOlderBoards() throws {
-    #expect(PrivacyOptions().disabledProviders == ["chatgpt"])
+    #expect(PrivacyOptions().disabledProviders == ["chatgpt", "opencode"])
     let legacy = Data(#"{"disabledProviders":["claude"],"excludedSummaryProjects":["private"],"dailySummaryLimit":25,"codexHome":"/example/codex"}"#.utf8)
     let restored = try JSONDecoder().decode(PrivacyOptions.self, from: legacy)
-    #expect(restored.disabledProviders == ["claude", "chatgpt"])
+    #expect(restored.disabledProviders == ["claude", "chatgpt", "opencode"])
     #expect(restored.excludedSummaryProjects == ["private"])
     #expect(restored.dailySummaryLimit == 25 && restored.codexHome == "/example/codex")
 }

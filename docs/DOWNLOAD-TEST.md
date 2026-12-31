@@ -2,9 +2,9 @@
 
 Use the exact release artifact on an Apple Silicon Mac running macOS 14 or later. A second physical Mac is required before advertising broader binary compatibility. Do not use real conversation screenshots or exports in public reports.
 
-## Guided MacBook Air test for 0.4.10 (build 14)
+## Guided MacBook Air test for 0.4.13 (build 18)
 
-We will do these stages one at a time. Do not start until the draft release contains the **notarized** `kanbanana-0.4.10-arm64.dmg`. Sign in to GitHub as the repository owner to access an unpublished draft; it is not a public download.
+Use the notarized **kanbanana-0.4.13-arm64.dmg**. For a draft release, sign in to GitHub as the repository owner and find **kanbanana 0.4.13 beta 1** under Releases. Test the DMG first. No API key is needed.
 
 ### Stage 1 — install and open
 
@@ -18,7 +18,7 @@ We will do these stages one at a time. Do not start until the draft release cont
 ### Stage 2 — one local conversation
 
 1. In Finder, create an empty folder named **kanbanana-test** in Documents.
-2. Open that folder as a local project in **Claude Desktop’s Code section** or **Codex Desktop** on the Air. Use the Air as the execution location, not the Studio. Ordinary ChatGPT chat is outside this test.
+2. Open that folder as a local project in **Claude Desktop’s Code section**, **Codex Desktop** or **OpenCode 2** on the Air. For OpenCode, turn on **? → Settings → Integrations → Monitor OpenCode** first. Use the Air as the execution location, not the Studio. Ordinary ChatGPT chat is outside this test.
 3. Send: **“For a local kanbanana test, run a shell command that waits 30 seconds, then create TEST.txt containing ‘First round complete’. Tell me when it is done.”**
 4. While it runs, check kanbanana’s **Running** category. After delivery, check **Ready to check**. Click its card and confirm that the correct conversation opens.
 5. Mark the card **Dealt with**. In the same conversation send: **“Append ‘Second round complete’ to TEST.txt and tell me when done.”** Confirm it reappears, then reaches Ready to check.
@@ -28,11 +28,11 @@ If the card does not appear, stop at this stage and report the provider and the 
 
 ### Stage 3 — persistence and recovery
 
-1. Add a project goal and a To do note, star the card, and change the background.
-2. Quit and reopen kanbanana. Confirm your notes, star, theme and assignments remain.
+1. In Focus, click **+** beside the star. Add two reminders, edit one and tick the other. Check that only the ticked reminder disappears. Star the card, add a project goal and a To do note, and change the background.
+2. Quit and reopen kanbanana. Check that the remaining reminder is visible on the collapsed To do card and that the notes, star, theme and assignment remain.
 3. Close the Air’s lid briefly, reopen it, and run another short request. Confirm monitoring resumes.
 4. If you use optional summaries, enable them with your own key through Settings, check one summary, then relaunch. A blank SecureField is normal; the saved-key indicator should still say the key is saved. Never paste the key into a chat.
-5. Repeat the local-conversation stage in the other supported app if it is installed. Use Settings to test one provider enabled at a time and then both.
+5. Repeat the local-conversation stage in each other supported app available on the Air. Try one provider at a time and then all available providers. For OpenCode, check that the card opens the exact conversation and shows both requests in its history.
 
 The full checklist below records the release evidence. Keep fictional test data and any private diagnostics out of public issues.
 

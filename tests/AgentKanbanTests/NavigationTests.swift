@@ -24,6 +24,15 @@ final class NavigationTests: XCTestCase {
         }
     }
 
+    func testOpenCodeOnlyOpensValidatedSessionLinks() {
+        let item = card("opencode", "ses_Example123", url: "opencode://new-session?prompt=unsafe")
+        XCTAssertEqual(item.navigationURL?.absoluteString, "opencode://session/ses_Example123")
+        XCTAssertEqual(item.providerName, "OpenCode")
+        for id in ["ses_", "ses_abc/../def", "ses_abc?prompt=bad", "ses_abc\n", "other"] {
+            XCTAssertNil(card("opencode", id, url: "opencode://session/ses_other").navigationURL)
+        }
+    }
+
     func testChatGPTNavigationUsesValidatedIDAndCanonicalWebsite() {
         let id = "550e8400-e29b-41d4-a716-446655440000"
         XCTAssertEqual(card("chatgpt", id, url: "https://untrusted.invalid").navigationURL?.absoluteString, "https://chatgpt.com/c/" + id)

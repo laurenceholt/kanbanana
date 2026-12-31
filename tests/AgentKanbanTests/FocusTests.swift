@@ -1,6 +1,7 @@
 import KanbananaCore
 import KanbananaServices
 import AppKit
+import SwiftUI
 import XCTest
 @testable import AgentKanban
 
@@ -48,6 +49,96 @@ final class FocusTests: XCTestCase {
         c.state = .ready; c.updated = 202; c.eventTime = 202; c.eventID = "delivered"
         store.apply(.init(cards: [c], health: ["codex": "Connected"], scannedAt: 202))
         XCTAssertEqual(store.focusCards(in: .ready).map(\.id), [c.id])
+    }
+
+    @MainActor func testCardRemindersStayIndependentAcrossColumnsAndReload() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = await BoardStore.loaded(root: root, start: false)
+        let c = card("one"), other = card("two")
+        store.apply(.init(cards: [c, other], health: ["codex": "Connected"], scannedAt: 100))
+        store.setTodoNote(c.id, "Next round")
+        let first = CardReminder(text: "Call Alex")
+        let second = CardReminder(text: "Check preview on iPad")
+        store.saveReminder(c.id, first)
+        store.saveReminder(c.id, second)
+        store.saveReminder(c.id, CardReminder(text: " \n "))
+        XCTAssertEqual(store.disposition(c).reminders, [first, second])
+        XCTAssertEqual(store.column(c), .ready)
+        XCTAssertNil(store.disposition(other).reminders)
+        XCTAssertNil(store.todoNoteCard)
+        store.search = "ipad"
+        XCTAssertEqual(store.visible.map(\.id), [c.id])
+
+        store.mark(c, .dealtWith)
+        var edited = first
+        edited.text = "  Call tomorrow  "
+        store.saveReminder(c.id, edited)
+        store.completeReminder(c.id, second.id)
+        XCTAssertEqual(store.column(c), .dealtWith)
+        XCTAssertTrue(store.visible.isEmpty)
+        await store.persist()
+        let loaded = await BoardStore.loaded(root: root, start: false)
+        edited.text = "Call tomorrow"
+        XCTAssertEqual(loaded.disposition(c).reminders, [edited])
+        XCTAssertEqual(loaded.focusCards(in: .dealtWith).map(\.id), [c.id])
+        var next = c
+        next.state = .running
+        next.requests.append(.init(id: "new", text: "Try again", time: 200))
+        next.eventTime = 200
+        next.eventID = "start"
+        next.updated = 200
+        loaded.apply(.init(cards: [next], health: ["codex": "Connected"], scannedAt: 200))
+        XCTAssertEqual(loaded.column(next), .running)
+        XCTAssertEqual(loaded.disposition(next).reminders, [edited])
+        loaded.completeReminder(next.id, first.id)
+        XCTAssertNil(loaded.disposition(next).reminders)
+        XCTAssertEqual(loaded.column(next), .running)
+        XCTAssertEqual(loaded.disposition(next).todoNote, "Next round")
+        await loaded.persist()
+        let reopened = await BoardStore.loaded(root: root, start: false)
+        XCTAssertNil(reopened.disposition(next).reminders)
+    }
+
+    @MainActor func testRealCardsGrowForEachReminderEvenWhenCollapsed() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = await BoardStore.loaded(root: root, start: false)
+        let c = card("Preview")
+        let one = CardReminder(text: "Check on iPad")
+        let two = CardReminder(text: "Ask Alex")
+        for column in Column.board + [.unknown] {
+            for compact in [false, true] {
+                func height(_ notes: [CardReminder]?) -> CGFloat {
+                    var d = Disposition()
+                    d.reminders = notes
+                    let view = ConversationCard(store: store, card: c, project: nil, projects: [],
+                        disposition: d, displayedColumn: column, latestSummary: nil,
+                        compact: compact, showHistory: {}).frame(width: compact ? 180 : 240)
+                    return NSHostingView(rootView: view).fittingSize.height
+                }
+                let plain = height(nil), single = height([one])
+                XCTAssertGreaterThan(single, plain, "\(column), compact \(compact)")
+                XCTAssertGreaterThan(height([one, two]), single, "\(column), compact \(compact)")
+            }
+        }
+    }
+
+    func testOpenRemindersPreventOnlyAutomaticParking() {
+        let c = card("example")
+        var state = SavedState()
+        state.cards = [c]
+        let reminder = CardReminder(text: "Read draft")
+        state.apply(.saveReminder(c.id, reminder), now: 100)
+        let later = 100.0 + 9 * 86400
+        let active = Lifecycle.reconcile(c, c, state.dispositions[c.id]!, now: later, healthy: true)
+        XCTAssertFalse(active.parked)
+        state.apply(.park(c.id, true), now: later)
+        XCTAssertEqual(state.dispositions[c.id]?.parked, true)
+        XCTAssertEqual(state.dispositions[c.id]?.reminders, [reminder])
+        state.apply(.park(c.id, false), now: later)
+        state.apply(.completeReminder(c.id, reminder.id), now: later)
+        XCTAssertTrue(Lifecycle.reconcile(c, c, state.dispositions[c.id]!, now: later + 8 * 86400, healthy: true).parked)
     }
 
     func testNarrowFrameFitsShortAndSecondaryDisplaysWithoutChangingFullBoardKey() {

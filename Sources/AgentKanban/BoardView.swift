@@ -64,6 +64,9 @@ struct BoardView: View {
         .sheet(item: $detail) { c in HistoryView(store: store, cardID: c.id).preferredColorScheme(appearance.scheme) }
         .sheet(isPresented: $settings) { SettingsView(store: store).preferredColorScheme(appearance.scheme) }
         .sheet(isPresented: $projects) { ProjectsView(store: store).preferredColorScheme(appearance.scheme) }
+        .sheet(item: $store.reminderEditor) { editor in
+            ReminderEditorView(store: store, editor: editor).preferredColorScheme(appearance.scheme)
+        }
         .sheet(item: $store.todoNoteCard) { c in TodoNoteView(store: store, card: c).preferredColorScheme(appearance.scheme) }
         .environment(\.boardAppearance, appearance)
     }

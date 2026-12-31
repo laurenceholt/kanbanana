@@ -9,6 +9,8 @@ flowchart TB
     Services --> Core
     Services --> Claude[Supervised Claude worker]
     Services --> Codex[Supervised Codex worker]
+    Services --> OpenCode[Supervised OpenCode worker]
+    Services --> ChatGPT[Supervised ChatGPT catalog worker]
     Services --> Files[Board repository actor]
     Services --> Keychain[macOS Keychain]
     Services --> API[Opt-in OpenAI summaries]

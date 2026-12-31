@@ -1,6 +1,6 @@
 # Using kanbanana
 
-A small window for keeping up with your Claude Code and Codex conversations. Start work and reply in those apps; use kanbanana to see what's happening and remember your next move.
+A small window for keeping up with your Claude Code, Codex and OpenCode conversations. Start work and reply in those apps; use kanbanana to see what's happening and remember your next move.
 
 [Your first conversation](#your-first-conversation) · [The board](#using-the-board) · [Appearance](#appearance) · [AI summaries](#optional-ai-summaries) · [Missing conversations](#missing-conversations)
 
@@ -10,9 +10,9 @@ A small window for keeping up with your Claude Code and Codex conversations. Sta
 
 **Use kanbanana on the Mac where your conversations are stored.** If all your work runs on a Mac Studio, installing kanbanana on your MacBook Air won't bring that work across. There is no cross-Mac board sync or cloud-history connection. An API key is unrelated to discovery.
 
-1. Open kanbanana. On the welcome screen, choose the integrations you use: **Claude Desktop Code**, **Codex Desktop**, or both, then click **Look for conversations**.
+1. Open kanbanana. On the welcome screen, choose the integrations you use: **Claude Desktop Code**, **Codex Desktop** or **OpenCode**, then click **Look for conversations**.
 2. Give the local scan a moment. The initial import looks for supported conversations active in the last two weeks, including finished ones. A job doesn't have to be running now.
-3. If the board is empty, open Claude Desktop's **Code** section or Codex Desktop **on this Mac**. Start or continue a locally stored conversation, then return to kanbanana. It checks automatically; **Check again** requests another scan.
+3. If the board is empty, open Claude Desktop's **Code** section, Codex Desktop or OpenCode **on this Mac**. Start or continue a locally stored conversation, then return to kanbanana. It checks automatically; **Check again** requests another scan.
 4. If no card appears, read the source status on the empty board and follow [Missing conversations](#missing-conversations). Starting a task on this Mac does not guarantee that its history is local: newer cloud-backed Codex histories are not supported.
 
 <img src="guide/empty-focus.png" width="300" alt="An empty Focus board explaining local discovery, working on another Mac, and checking integrations">
@@ -20,6 +20,15 @@ A small window for keeping up with your Claude Code and Codex conversations. Sta
 You can change the background or read Help while the board is empty. You do **not** need an API key to see cards, use projects, or track status.
 
 Once a card appears, clicking its conversation title opens the conversation in its original app (ChatGPT opens in your browser). kanbanana doesn't start jobs or send replies for you.
+
+## OpenCode
+
+Choose **? → Settings → Integrations → Monitor OpenCode**. OpenCode is optional on both fresh installs and upgrades. Your existing optional OpenAI summary settings apply.
+
+- Each recent top-level conversation in the local OpenCode 2 database has one card. A session started from a terminal can appear if it writes to this same database. Clicking the card opens the session in OpenCode Desktop.
+- Child agents stay with the parent conversation. A recent active child can keep the parent in Running. Stale shell job records alone cannot keep a conversation running.
+- A successful finish normally goes to Ready to check. Detected questions, errors and interruptions appear in Needs me. Some permission prompts only appear in OpenCode. An unfinished run with no recent activity can show Status unavailable.
+- Discovery uses the standard local database at `~/.local/share/opencode/opencode.db`. Remote-only sessions and other database locations are outside this integration.
 
 ## ChatGPT: experimental monitoring
 
@@ -48,7 +57,7 @@ ChatGPT cards come from the local catalog maintained by the desktop app with bun
 
 | State | What to do |
 | --- | --- |
-| **To do** | A reminder that you want another round. You move a card here yourself and can add a note. Starting the next request happens in Claude or Codex. |
+| **To do** | A reminder that you want another round. You move a card here yourself and can add a note. Start the next request in the original app. |
 | **Running** | The source records indicate work is in progress. |
 | **Needs me** | A detected question, required input or interruption. Open the conversation to respond. Some native permission prompts cannot be detected. |
 | **Ready to check** | The agent appears to have delivered a result. Open the conversation and check it. This doesn't certify correctness, passing tests, or a Git push. |
@@ -61,6 +70,7 @@ An empty **Ready to check** column does not mean no conversations were found. Ch
 
 - Click a card's **star** to keep it above other cards in lists.
 - Click the **Dealt with** button at the bottom right after reviewing a result. To do and Dealt with cards collapse; expand them to read more.
+- Click **+** beside the star on any card, type a reminder and press **Return**. Add as many as you need. Reminders stay visible even on collapsed cards. Click the text to edit it or tick its square checkbox to remove just that reminder. The round check button still moves the card to **Dealt with**.
 - Drag a card to **To do** to add an optional next-step note. Delete that note when it is no longer needed; the project goal is separate.
 - Use the card's history control to see previous requests. Each request stays separate. Ready to check and Needs me show the latest agent report; other states remind you of your request.
 
@@ -72,7 +82,7 @@ Drag a card onto a project chip or use its project assignment menu. A project ca
 
 ### Park and restore
 
-In the full board, the **archive-box** button opens the parking lot. Parked conversations stay recoverable; use their restore action to bring them back. Quiet cards normally park after seven days; To do reminders stay on the board. A temporary source read failure does not itself park a card.
+In the full board, the **archive-box** button opens the parking lot. Parked conversations stay recoverable; use their restore action to bring them back. Quiet cards normally park after seven days. Cards in To do and cards with open reminders stay on the board. A temporary source read failure does not itself park a card.
 
 ## Appearance
 
@@ -105,7 +115,7 @@ Summaries help you scan the board. They don't run your agents, verify the work, 
 
 <img src="guide/summaries.png" width="550" alt="Summary settings with a fictional example, API key and billing links, secure storage status and a separate enable switch">
 
-**Costs and privacy:** selected request text and the latest agent report go directly from your Mac to OpenAI. Project goals and To do notes are not sent. The default daily limit is 100 summary attempts; each can make up to two API calls. This is an attempt limit, not a dollar cap. Cost depends on your model and text length. Use the API platform's billing controls and usage reports as well.
+**Costs and privacy:** selected request text and the latest agent report go directly from your Mac to OpenAI. Project goals, card reminders and To do notes stay on your Mac. The default daily limit is 100 summary attempts; each can make up to two API calls. This is an attempt limit, not a dollar cap. Cost depends on your model and text length. Use the API platform's billing controls and usage reports as well.
 
 Keep the default model unless you have a reason to change it. If you enter another model, click **Apply** and confirm that your API project has access. You can turn summaries off or delete the saved key at any time. Existing cached summaries may remain visible. Read [Privacy](../PRIVACY.md) for details and OpenAI data-handling links.
 
@@ -114,7 +124,7 @@ Keep the default model unless you have a reason to change it. If you enter anoth
 | What you see | What to check |
 | --- | --- |
 | Empty board on a new Mac | Are the conversations stored on a different Mac? Run kanbanana there. Boards do not sync. |
-| No local sessions | Use Claude Desktop **Code**, or a supported locally stored Codex conversation. Claude Chat/Cowork and standalone Claude Code CLI sessions are not discovered. |
+| No local sessions | Use Claude Desktop **Code**, a locally stored Codex conversation or OpenCode 2. Claude Chat/Cowork and standalone Claude Code CLI sessions are not discovered. |
 | A Codex task runs on this Mac but never appears | Its history may be cloud-backed. That is not currently supported, even when the execution location is this Mac. Moving it into a project does not make its history local. |
 | Monitoring off | Open Settings and enable at least one integration. |
 | Not installed | Install/open the desktop app you intend to use on this Mac. Terminal-only workflows are not fully supported; see [Compatibility](COMPATIBILITY.md). |

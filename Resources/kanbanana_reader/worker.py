@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 import time
 from . import adapters
@@ -37,11 +38,18 @@ class DeltaEncoder:
 def history_page(provider, card_id, before):
     if not provider or not card_id.startswith(provider + ":"):
         raise ValueError("Mismatched provider")
-    result = adapters.scan_provider(provider, 0, {card_id})
-    card = next((card for card in result["cards"] if card["id"] == card_id), None)
-    if card is None or card.get("observationIssue"):
-        raise ValueError("History unavailable")
-    requests = card["requests"]
+    if provider in adapters.DISABLED_PROVIDERS:
+        raise ValueError("Provider disabled")
+    if provider == "opencode":
+        from .opencode import history
+        requests = history(card_id.split(":", 1)[1], before)
+        before = None  # The indexed query already applied the cursor.
+    else:
+        result = adapters.scan_provider(provider, 0, {card_id})
+        card = next((card for card in result["cards"] if card["id"] == card_id), None)
+        if card is None or card.get("observationIssue"):
+            raise ValueError("History unavailable")
+        requests = card["requests"]
     end = len(requests)
     if before:
         end = next((i for i, request in enumerate(requests) if request["id"] == before), -1)
@@ -58,8 +66,8 @@ def main():
     parser.add_argument("--parent-pid", type=int)
     parser.add_argument("--tracked-id", action="append", default=[])
     parser.add_argument("--health-log")
-    parser.add_argument("--provider", choices=["claude", "codex", "chatgpt"])
-    parser.add_argument("--disable-provider", choices=["claude", "codex", "chatgpt"], action="append", default=[])
+    parser.add_argument("--provider", choices=adapters.PROVIDERS)
+    parser.add_argument("--disable-provider", choices=adapters.PROVIDERS, action="append", default=[])
     parser.add_argument("--codex-home", type=Path)
     parser.add_argument("--claude-home", type=Path)
     parser.add_argument("--history-id")
@@ -72,7 +80,7 @@ def main():
         try:
             print(json.dumps(history_page(args.provider, args.history_id, args.before_request), ensure_ascii=False), flush=True)
             return 0
-        except (ValueError, OSError):
+        except (ValueError, OSError, sqlite3.Error, adapters.UnsupportedFormat):
             return 1
     tracked = set(args.tracked_id)
     delta = DeltaEncoder(args.provider) if args.provider else None

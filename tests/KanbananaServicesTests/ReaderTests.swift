@@ -61,13 +61,14 @@ private struct ConnectionCounts: Sendable {
     })
     var received = 0
     supervisor.start(config()) { _ in received += 1 }
-    try await waitUntil { received >= 3 }
+    let count = ProviderID.allCases.count
+    try await waitUntil { received >= count }
     for _ in 0..<25 { supervisor.start(config()) { _ in received += 1 } }
-    try await waitUntil { received >= 6 }
+    try await waitUntil { received >= count * 2 }
     await supervisor.stop()
     #expect(probe.withLock { $0.maximum } == 1)
     #expect(probe.withLock { $0.active.values.allSatisfy(\.isEmpty) })
-    #expect(probe.withLock { $0.launches } == 6)
+    #expect(probe.withLock { $0.launches } == count * 2)
 }
 
 private func config(disabled: Set<String> = []) -> ReaderConfiguration {
@@ -89,7 +90,7 @@ private func config(disabled: Set<String> = []) -> ReaderConfiguration {
     let connection = TestConnection(frame)
     let supervisor = ReaderSupervisor(deadline: 0.04, factory: { _, _ in connection })
     var observations: [ProviderSnapshot] = []
-    supervisor.start(config(disabled: ["codex", "chatgpt"])) { observations.append($0) }
+    supervisor.start(config(disabled: ["codex", "chatgpt", "opencode"])) { observations.append($0) }
     try await waitUntil { observations.contains { $0.health.status == .stale } }
     #expect(observations.contains { $0.provider == .claude && $0.health.status == .connected })
     #expect(observations.contains { $0.provider == .codex && $0.health.status == .disabled })
@@ -101,7 +102,7 @@ private func config(disabled: Set<String> = []) -> ReaderConfiguration {
     let second = TestConnection()
     let supervisor = ReaderSupervisor(deadline: 2, factory: { _, args in args.contains("claude") ? first : second })
     var observations: [ProviderSnapshot] = []
-    supervisor.start(config(disabled: ["chatgpt"])) { observations.append($0) }
+    supervisor.start(config(disabled: ["chatgpt", "opencode"])) { observations.append($0) }
     try await waitUntil { observations.contains { $0.provider == .claude && $0.health.status == .unavailable } }
     let heartbeat = #"{"protocolVersion":1,"provider":"codex","cards":[],"health":{"status":"connected"},"inventoryComplete":true,"knownIDs":[],"scannedAt":300}"#
     second.continuation.yield(Data((heartbeat + "\n").utf8))

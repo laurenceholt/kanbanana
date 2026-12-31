@@ -232,6 +232,7 @@ extension BoardStore {
     static let claude = load("com.anthropic.claudefordesktop")
     static let codex = load("com.openai.codex")
     static let chatgpt = load("com.openai.chat")
+    static let opencode = load("ai.opencode.desktop")
     private static func load(_ bundleID: String) -> NSImage? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
         return NSWorkspace.shared.icon(forFile: url.path)
@@ -240,12 +241,21 @@ extension BoardStore {
 struct ProviderIcon: View {
     let provider: String
     var size: CGFloat = 19
+    private var artwork: (image: NSImage?, fallback: String) {
+        switch ProviderID(rawValue: provider) {
+        case .claude: (ProviderArtwork.claude, "asterisk")
+        case .codex: (ProviderArtwork.codex, "circle.hexagongrid.fill")
+        case .opencode: (ProviderArtwork.opencode, "chevron.left.forwardslash.chevron.right")
+        case .chatgpt: (ProviderArtwork.chatgpt, "bubble.left.and.bubble.right")
+        case nil: (nil, "questionmark.square")
+        }
+    }
     var body: some View {
         Group {
-            if let image = provider == "claude" ? ProviderArtwork.claude : provider == "chatgpt" ? ProviderArtwork.chatgpt : ProviderArtwork.codex {
+            if let image = artwork.image {
                 Image(nsImage: image).resizable().interpolation(.high)
             } else {
-                Image(systemName: provider == "claude" ? "asterisk" : provider == "chatgpt" ? "bubble.left.and.bubble.right" : "circle.hexagongrid.fill").resizable().scaledToFit().padding(3)
+                Image(systemName: artwork.fallback).resizable().scaledToFit().padding(3)
             }
         }
         .frame(width: size, height: size)

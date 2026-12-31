@@ -67,6 +67,10 @@ package struct Conversation: Codable, Sendable, Identifiable, Equatable {
             link.queryItems = [URLQueryItem(name: "session", value: nativeID)]
             return link.url
         }
+        if provider == "opencode" {
+            guard nativeID.range(of: #"^ses_[A-Za-z0-9_-]{1,128}\z"#, options: .regularExpression) != nil else { return nil }
+            return URL(string: "opencode://session/" + nativeID)
+        }
         if provider == "chatgpt" {
             guard UUID(uuidString: nativeID) != nil else { return nil }
             return URL(string: "https://chatgpt.com/c/" + nativeID)
@@ -93,6 +97,16 @@ package struct Project: Codable, Sendable, Identifiable, Equatable {
     package var colorIndex: Int?
     package var symbolIndex: Int?
 }
+package struct CardReminder: Codable, Identifiable, Sendable, Equatable {
+    package let id: UUID
+    package var text: String
+
+    package init(id: UUID = UUID(), text: String) {
+        self.id = id
+        self.text = text
+    }
+}
+
 package struct Disposition: Codable, Sendable, Equatable {
     package init(projectID: String? = nil, assignmentLocked: Bool = false, parked: Bool = false, parkedManually: Bool = false, restoredAt: Double = 0, acknowledgedRevision: String? = nil, manualColumn: Column? = nil, manualRevision: String? = nil, todoRequestID: String? = nil, todoNote: String? = nil, priority: Bool? = nil) {
         self.projectID = projectID
@@ -120,6 +134,8 @@ package struct Disposition: Codable, Sendable, Equatable {
     // the last request, not execution events that can keep arriving afterward.
     package var todoRequestID: String?
     package var todoNote: String?
+    // Card reminders span requests and columns. Older boards omit this field.
+    package var reminders: [CardReminder]?
     // Optional so existing boards decode without a migration. Nil means off.
     package var priority: Bool?
 }
@@ -177,7 +193,8 @@ package enum Lifecycle {
             d.parkedManually = false
         }
         let canAgeOut = new.state != .running && (new.state != .unknown || new.sourceMissing == true)
-        if d.manualColumn != .todo && healthy && canAgeOut && now - max(new.updated, d.restoredAt) >= 7 * 86400 {
+        if d.manualColumn != .todo && d.reminders?.isEmpty != false && healthy && canAgeOut
+            && now - max(new.updated, d.restoredAt) >= 7 * 86400 {
             d.parked = true
         }
         return d

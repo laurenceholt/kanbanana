@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.13-beta.1 (release candidate)
+
+App version `0.4.13`, build `18`. Supersedes 0.4.10 for MacBook Air testing.
+
+- Add checkable reminders to any card. Reminders remain visible on collapsed cards and keep the conversation from automatically parking.
+- Offer opt-in OpenCode 2 monitoring, including local request history, agent replies, project grouping and links into OpenCode Desktop.
+- Recognize Claude interruptions and confirmed background task stops. Ignore unrelated plugin metadata when checking conversation availability.
+
 ## 0.4.10-beta.1 (release candidate)
 
 App version `0.4.10`, build `14`. Supersedes 0.4.9 for private acceptance testing.

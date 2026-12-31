@@ -4,7 +4,7 @@ kanbanana is a local macOS companion. It has no account system, analytics SDK, t
 
 ## What it reads and saves
 
-After onboarding, the selected integrations read local conversation metadata and histories from Claude Desktop Code and Codex, plus limited ChatGPT metadata from the desktop app’s local catalog. Source databases are opened read-only; native settings, permissions and conversations are not modified. Other products such as Claude Chat/Cowork are outside this beta's scope.
+After onboarding, the selected integrations read local conversation metadata and histories from Claude Desktop Code, Codex and OpenCode, plus limited ChatGPT metadata from the desktop app’s local catalog. Source databases are opened read-only; native settings, permissions and conversations are not modified. Other products such as Claude Chat/Cowork are outside this beta's scope.
 
 The local board stores conversation titles, identifiers, folder paths, user request text, summaries, project notes, assignments and manual states. The latest agent report, including human-facing questions from input tools, is also retained in the rebuildable observation cache (at most 20,000 characters per conversation). Full assistant-response history is not copied. Raw reports are omitted from portable exports and backups; their summaries can be included. Source histories may contain tool records needed to interpret execution; those records are not sent to the summary API.
 
@@ -22,7 +22,7 @@ Board files use owner-only permissions, but are not independently encrypted. You
 
 Cloud summaries are off until you explicitly enable them in Settings. Saving a key does not enable processing. When enabled, each request or latest agent report selected for summarization is sent to `https://api.openai.com/v1/responses`, with a short summarization instruction, your selected model and your API key for authorization. This includes text pasted into requests or quoted in agent reports. Treat anything in the selected text as eligible to be sent.
 
-Project notes, To do notes, source credentials and raw tool outputs are not part of the summary input. Human-facing questions from input tools are treated as agent reports; other tool arguments are not sent. Excluded projects and disabled providers are omitted from new summary work. Exclusion does not recall a request already sent or delete a cached summary.
+Project notes, card reminders, To do notes, source credentials and raw tool outputs are not part of the summary input. Human-facing questions from input tools are treated as agent reports; other tool arguments are not sent. Excluded projects and disabled providers are omitted from new summary work. Exclusion does not recall a request already sent or delete a cached summary.
 
 The API request uses `store: false`. This does **not** promise zero retention: OpenAI's default abuse-monitoring retention can still apply. Consult [OpenAI's current data controls](https://platform.openai.com/docs/guides/your-data) and your account's terms. kanbanana cannot override that policy.
 
@@ -39,6 +39,10 @@ Building from source downloads a pinned Python runtime from GitHub. Development 
 Board exports and backups contain private cached request text, summaries (including report summaries) and notes; they are not complete exports of native conversation history. Do not attach them to public issues. Settings → Diagnostics exports only app/OS/provider versions, counts and a fixed connection-health vocabulary; no titles, IDs, paths, requests, notes, key or arbitrary error strings.
 
 To remove the key, choose Settings → Delete saved key. To remove all local board data, quit kanbanana, remove `~/Library/Application Support/Agent Kanban/`, and remove the app if you no longer want it. Remove board exports wherever you saved them and account for your own system backups. Source conversations are unaffected. Relaunching an installed app can rediscover local sessions after onboarding.
+
+## OpenCode (off by default)
+
+When enabled, kanbanana reads the local OpenCode 2 database at `~/.local/share/opencode/opencode.db` in read-only mode. It uses session metadata, request text, visible reply text, questions and execution status. It does not use provider credentials, call an OpenCode server or install plugins. Existing OpenAI summary preferences and project exclusions apply to this source. Only user requests, visible replies and human-facing questions are eligible for summarization. Clicking a card opens a validated session link in OpenCode Desktop.
 
 ## Experimental ChatGPT integration (off by default)
 

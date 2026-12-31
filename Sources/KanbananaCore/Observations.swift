@@ -1,8 +1,15 @@
 import Foundation
 
 package enum ProviderID: String, Codable, CaseIterable, Sendable {
-    case claude, codex, chatgpt
-    package var title: String { switch self { case .claude: "Claude"; case .codex: "Codex"; case .chatgpt: "ChatGPT" } }
+    case claude, codex, opencode, chatgpt
+    package var title: String {
+        switch self {
+        case .claude: "Claude"
+        case .codex: "Codex"
+        case .opencode: "OpenCode"
+        case .chatgpt: "ChatGPT"
+        }
+    }
 }
 
 /// Connection health is independent of the last task state and its event time.

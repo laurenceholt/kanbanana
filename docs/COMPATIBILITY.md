@@ -2,6 +2,14 @@
 
 Compatibility is based on dated observations and tests, not an official integration contract. The native-use matrix below records the September source-beta checks; later automated checks are listed separately.
 
+## 0.4.13 beta 1 — 31 December 2026
+
+Build 18 packages the Studio changes for MacBook Air testing. Local checks passed for all 125 Swift tests with warnings treated as errors and 73 Python tests using the bundled runtime. These cover OpenCode monitoring and navigation, optional provider settings, card reminder persistence and collapsed layouts. Separate Mac installation and live navigation checks remain pending.
+
+## OpenCode 2
+
+Local build `0.4.13` adds opt-in monitoring of the OpenCode 2.6.3 SQLite layout. The reader joins top-level sessions to their latest user message, visible reply parts and execution timestamps. Request history uses indexed pages. Active child sessions contribute to their parent. A missing or changed schema cannot establish that an earlier session was deleted. Permission prompts without an observable local signal can be missed. Desktop navigation uses [OpenCode’s session URL](https://github.com/anomalyco/opencode/pull/64180). The database schema is an implementation detail and can change across releases.
+
 ## Reader exit recovery — 30 November 2026
 
 Version `0.4.10`, build `14`, removes an unbounded Foundation `waitUntilExit()` dependency. A live 0.4.8 instance had no reader children but retained three waits for their exits; reconnect could not finish. An independent read-only scan found the missing updates, and restarting the installed app imported them. The replacement uses a termination callback plus a process-liveness fallback, with one-time completion and bounded TERM-to-KILL escalation. No source records or curation are rewritten by recovery.

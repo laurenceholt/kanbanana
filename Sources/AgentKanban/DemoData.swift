@@ -65,6 +65,9 @@ enum DemoData {
             let card = Conversation(id: "demo-\(index)", provider: s.1, nativeID: "demo", title: s.0, folder: "", updated: now, requests: requests, state: s.3 == .dealtWith || s.3 == .todo ? .ready : s.3, reason: s.3 == .needsMe ? "Permission needed" : "", response: report, eventID: "event", eventTime: now, url: "")
             state.cards.append(card)
             var d = Disposition(); d.projectID = s.4
+            if s.0 == "Compare walking routes" {
+                d.reminders = [CardReminder(text: "Check Sunday train times")]
+            }
             if mode == "parking" { d.parked = true }
             if priority, [1, 2, 5, 6, 7, 10].contains(index) { d.priority = true }
             if s.3 == .dealtWith { d.acknowledgedRevision = card.revision }

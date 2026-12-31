@@ -36,6 +36,19 @@ final class ReleaseTests: XCTestCase {
         XCTAssertTrue(relaunched.needsOnboarding)
         XCTAssertTrue(relaunched.health.isEmpty)
     }
+    @MainActor func testOpenCodeMonitoringIsIndependentAndSurvivesRelaunch() async throws {
+        let root = try temporary(); defer { try? FileManager.default.removeItem(at: root) }
+        let store = await BoardStore.loaded(root: root, start: false, credentials: ReleaseCredentials())
+        XCTAssertTrue(store.privacy.disabledProviders.contains("opencode"))
+        store.setProvider("opencode", enabled: true)
+        await store.stop()
+        let restored = await BoardStore.loaded(root: root, start: false, credentials: ReleaseCredentials())
+        XCTAssertEqual(restored.privacy.openCodeOptIn, true)
+        XCTAssertEqual(restored.privacy.disabledProviders, ["chatgpt"])
+        restored.setProvider("opencode", enabled: false)
+        XCTAssertTrue(restored.privacy.disabledProviders.contains("opencode"))
+        await restored.stop()
+    }
     @MainActor func testExperimentalMonitoringToggleRecordsExplicitConsent() async throws {
         let root = try temporary(); defer { try? FileManager.default.removeItem(at: root) }
         let store = await BoardStore.loaded(root: root, start: false, credentials: ReleaseCredentials())

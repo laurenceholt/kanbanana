@@ -4,7 +4,7 @@
 
 **Keep up with your agents in one little Mac window.**
 
-Several conversations running in Claude Code and Codex. A few have finished. One needs an answer. You’ve forgotten what you asked the others to do.
+Several conversations running in Claude Code, Codex and OpenCode. A few have finished. One needs an answer. You’ve forgotten what you asked the others to do.
 
 kanbanana puts those conversations on one board. See what needs you, read a short reminder, and jump back into the right app. It lives in your menu bar, with a narrow **Focus** window that fits beside your work.
 
@@ -14,21 +14,21 @@ kanbanana puts those conversations on one board. See what needs you, read a shor
 
 *Screenshots and demo use fictional conversations.*
 
-**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.10** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
+**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.13** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
 
 ## A small place to pick up the thread
 
 - **See what came back.** Ready to check shows the agent’s latest report; Needs me highlights a detected question or interruption. Other states remind you of your latest request.
-- **Keep your next move.** Star a priority, mark a round Dealt with, or move it to To do with an optional reminder.
-- **Think in projects.** Group conversations across both apps and multiple folders. Add a project goal. Your manual assignments stay put.
+- **Keep your next move.** Use the **+** next to the star to add a checkable reminder to any card. You can also mark a round Dealt with or move it to To do.
+- **Think in projects.** Group conversations across apps and multiple folders. Add a project goal. Your manual assignments stay put.
 - **Remember the conversation.** Expand the request history to retrace what you asked, one request at a time.
 - **Use the space you have.** Focus is a thin strip; Projects adds horizontal lanes; Columns puts everything on one board.
 
-kanbanana monitors and organizes existing conversations. Start work, reply and review the actual output in Claude or Codex. Clicking a card opens its native conversation; ChatGPT cards open the conversation on chatgpt.com.
+kanbanana monitors and organizes existing conversations. Start work, reply and review the actual output in Claude, Codex or OpenCode. Clicking a card opens its native conversation; ChatGPT cards open the conversation on chatgpt.com.
 
 ## Get started
 
-Use kanbanana on the Mac where your Claude Code or Codex conversations are stored. It does not sync work from another Mac or read cloud-only histories. An empty first board is possible: the [getting-started guide](docs/USER-GUIDE.md#your-first-conversation) explains how to find your first conversation. No API key is needed for discovery or local excerpts.
+Use kanbanana on the Mac where your Claude Code, Codex or OpenCode conversations are stored. It does not sync work from another Mac or read cloud-only histories. An empty first board is possible: the [getting-started guide](docs/USER-GUIDE.md#your-first-conversation) explains how to find your first conversation. No API key is needed for discovery or local excerpts.
 
 The **?** Help menu in Focus and the full board links to [background and appearance controls](docs/USER-GUIDE.md#appearance), [optional summary setup](docs/USER-GUIDE.md#optional-ai-summaries), and [missing conversations](docs/USER-GUIDE.md#missing-conversations).
 
@@ -71,7 +71,7 @@ The banana and counts in the menu bar reopen the window. Closing the window keep
 | --- | --- |
 | Claude Desktop | The **Code** section, using locally available session records. Chat and Cowork are outside this beta’s scope. |
 | Codex Desktop | Locally stored top-level conversations, including local tasks outside saved projects and scheduled runs. |
-
+| OpenCode 2 | Opt in under **Settings → Integrations**. Local top-level sessions with request history, status and replies. [Details](docs/USER-GUIDE.md#opencode). |
 
 **What about terminal users?** Standalone Claude Code CLI sessions are not discovered: the Claude reader needs Desktop Code session metadata. The Codex reader includes local CLI records when they use the supported database/history format, but cards open Codex Desktop, not a terminal. A terminal-only workflow is not end-to-end validated or a supported launch promise.
 
@@ -96,11 +96,11 @@ These integrations read private local file formats, which can change when the so
 | Dealt with | Your acknowledgement of this round. A new request reactivates the card. |
 | Status unavailable | The app cannot establish the current state. Retry rereads the source; your notes and assignments are preserved. |
 
-Quiet cards move to the parking lot after seven days; To do reminders stay. The full board’s archive-box button lets you find and restore parked cards. A temporary read failure never triggers automatic parking.
+Quiet cards move to the parking lot after seven days unless they have open reminders or are in To do. The full board’s archive-box button lets you find and restore parked cards. A temporary read failure never triggers automatic parking.
 
 ## Local by default
 
-There is no kanbanana account, telemetry service or developer-operated backend. Native source records are read-only. Project goals, To do notes and assignments belong to kanbanana and never modify Claude or Codex.
+There is no kanbanana account, telemetry service or developer-operated backend. Native source records are read-only. Project goals, To do notes and assignments belong to kanbanana and never modify Claude, Codex or OpenCode.
 
 **Optional OpenAI summaries:** save your own API key in Settings, then explicitly enable summaries. Saving a key alone does not enable them. Selected requests and latest agent reports go directly to OpenAI, billed to your API account. A ChatGPT subscription does not include API credit. Keys stay in macOS Keychain; project and To do notes are not sent.
 

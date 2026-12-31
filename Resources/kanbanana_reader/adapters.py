@@ -16,6 +16,7 @@ from .jsonl import read_jsonl
 HOME = Path.home()
 CODEX_HOME = None
 CLAUDE_HOME = None
+PROVIDERS = ("claude", "codex", "chatgpt", "opencode")
 DISABLED_PROVIDERS = set()
 PATHS = {}
 PATHS_AT = 0
@@ -336,7 +337,8 @@ def scan_provider(provider, days=14, tracked_ids=()):
         return {"cards": [], "health": {"status": "disabled"}, "inventoryComplete": False,
                 "knownIDs": [], "scannedAt": time.time()}
     from .chatgpt import cards as chatgpt_cards
-    reader = {"claude": claude_cards, "codex": codex_cards, "chatgpt": chatgpt_cards}[provider]
+    from .opencode import cards as opencode_cards
+    reader = {"claude": claude_cards, "codex": codex_cards, "chatgpt": chatgpt_cards, "opencode": opencode_cards}[provider]
     for attempt in range(3):
         found, complete, retryable = [], False, False
         try:
@@ -351,7 +353,7 @@ def scan_provider(provider, days=14, tracked_ids=()):
             detail, retryable = read_failure(error)
             health = {"status": {"Access denied": "accessDenied", "Unsupported format": "unsupported"}.get(detail, "unavailable"), "issue": detail}
             if isinstance(error, FileNotFoundError):
-                names = ["Claude.app"] if provider == "claude" else ["Codex.app", "ChatGPT.app"]
+                names = {"claude": ["Claude.app"], "opencode": ["OpenCode.app"]}.get(provider, ["Codex.app", "ChatGPT.app"])
                 installed = any((base / name).exists() for base in [Path("/Applications"), HOME / "Applications"] for name in names)
                 if provider == "codex" and list(codex_root().glob("state_*.sqlite")):
                     health = {"status": "unsupported", "issue": "Session database version changed"}
@@ -367,7 +369,7 @@ def scan_provider(provider, days=14, tracked_ids=()):
 def scan(days=14, tracked_ids=()):
     """Human-readable diagnostic snapshot; the app uses the typed worker protocol."""
     cards, health = [], {}
-    for provider in ("claude", "codex", "chatgpt"):
+    for provider in PROVIDERS:
         result = scan_provider(provider, days, tracked_ids)
         cards.extend(result["cards"])
         status = result["health"]["status"]
@@ -390,7 +392,7 @@ class HealthLog:
             self.events = []
 
     def record(self, snapshot):
-        event = {"health": dict(snapshot["health"]), "states": {provider: {state: sum(c["provider"] == provider and c["state"] == state for c in snapshot["cards"]) for state in ("running", "needsMe", "ready", "unknown")} for provider in ("claude", "codex", "chatgpt")}}
+        event = {"health": dict(snapshot["health"]), "states": {provider: {state: sum(c["provider"] == provider and c["state"] == state for c in snapshot["cards"]) for state in ("running", "needsMe", "ready", "unknown")} for provider in PROVIDERS}}
         if self.events and all(self.events[-1].get(k) == v for k, v in event.items()):
             return
         event["at"] = snapshot["scannedAt"]

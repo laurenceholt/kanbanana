@@ -10,6 +10,8 @@ package enum BoardCommand: Sendable {
     case mark(String, Column)
     case park(String, Bool)
     case todoNote(String, String)
+    case saveReminder(String, CardReminder)
+    case completeReminder(String, UUID)
     case togglePriority(String)
 }
 
@@ -56,6 +58,24 @@ package extension SavedState {
             let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
             var d = dispositions[id] ?? Disposition()
             d.todoNote = note.isEmpty ? nil : note
+            dispositions[id] = d
+        case .saveReminder(let id, var reminder):
+            guard cards.contains(where: { $0.id == id }) else { return }
+            reminder.text = reminder.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !reminder.text.isEmpty else { return }
+            var d = dispositions[id] ?? Disposition()
+            var reminders = d.reminders ?? []
+            if let index = reminders.firstIndex(where: { $0.id == reminder.id }) {
+                reminders[index] = reminder
+            } else {
+                reminders.append(reminder)
+            }
+            d.reminders = reminders
+            dispositions[id] = d
+        case .completeReminder(let id, let reminderID):
+            guard var d = dispositions[id], var reminders = d.reminders else { return }
+            reminders.removeAll { $0.id == reminderID }
+            d.reminders = reminders.isEmpty ? nil : reminders
             dispositions[id] = d
         case .togglePriority(let id):
             guard cards.contains(where: { $0.id == id }) else { return }

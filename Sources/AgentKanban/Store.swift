@@ -21,6 +21,7 @@ import KanbananaServices
     @Published var statusCheckMessage: String?
     @Published var updatedAt: Date?
     @Published var todoNoteCard: Conversation?
+    @Published var reminderEditor: ReminderEditor?
     @Published private(set) var historyLoading = Set<String>()
     @Published private(set) var historyHasMore: [String: Bool] = [:]
     @Published private(set) var historyError: [String: String] = [:]
@@ -136,10 +137,16 @@ import KanbananaServices
         CardOrder.sorted(cards.filter { card in
             disposition(card).parked == parking
             && (selectedProject == nil || disposition(card).projectID == selectedProject)
-            && (search.isEmpty || (card.title + " " + (project(card)?.name ?? "") + " "
-                + (card.requests.last?.text ?? "") + " " + (disposition(card).todoNote ?? ""))
-                .localizedCaseInsensitiveContains(search))
+            && matchesSearch(card)
         }, dispositions: saved.dispositions)
+    }
+    private func matchesSearch(_ card: Conversation) -> Bool {
+        if search.isEmpty { return true }
+        let details = disposition(card)
+        let text = [card.title, project(card)?.name, card.requests.last?.text, details.todoNote]
+            .compactMap { $0 }.joined(separator: " ")
+        return text.localizedCaseInsensitiveContains(search)
+            || details.reminders?.contains { $0.text.localizedCaseInsensitiveContains(search) } == true
     }
     func selectProject(_ id: String?) { selectedProject = id; search = "" }
     nonisolated static func hash(_ text: String) -> String { RequestDigest.hash(text) }
@@ -188,6 +195,8 @@ import KanbananaServices
     }
     func setNote(_ id: String, _ text: String) { send(.projectNote(id, text)) }
     func setTodoNote(_ id: String, _ text: String) { send(.todoNote(id, text)) }
+    func saveReminder(_ cardID: String, _ reminder: CardReminder) { send(.saveReminder(cardID, reminder)) }
+    func completeReminder(_ cardID: String, _ reminderID: UUID) { send(.completeReminder(cardID, reminderID)) }
     func togglePriority(_ id: String) { send(.togglePriority(id)) }
     func addProject(_ name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -277,6 +286,7 @@ import KanbananaServices
     func setProvider(_ provider: String, enabled: Bool) {
         var options = privacy
         if provider == "chatgpt" { options.chatGPTOptIn = enabled }
+        if provider == "opencode" { options.openCodeOptIn = enabled }
         if enabled { options.disabledProviders.remove(provider) } else { options.disabledProviders.insert(provider) }
         saved.privacy = options
         summaries.cancel()

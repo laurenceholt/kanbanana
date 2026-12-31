@@ -91,6 +91,7 @@ final class TodoTests: XCTestCase {
         let legacy = Data(#"{"assignmentLocked":true,"parked":false,"parkedManually":false,"restoredAt":0,"manualColumn":"ready","manualRevision":"old"}"#.utf8)
         let decoded = try JSONDecoder().decode(Disposition.self, from: legacy)
         XCTAssertNil(decoded.todoNote)
+        XCTAssertNil(decoded.reminders)
         XCTAssertNil(decoded.todoRequestID)
         XCTAssertEqual(decoded.manualColumn, .ready)
         var c = card(); c.state = .todo

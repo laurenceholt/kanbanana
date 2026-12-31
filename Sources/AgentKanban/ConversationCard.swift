@@ -62,6 +62,11 @@ struct ConversationCard: View, Equatable {
                 } else {
                     Text("Ungrouped").font(appearance.font(12.5, weight: .semibold)).foregroundStyle(headingAccent).frame(maxWidth: .infinity, alignment: .leading)
                 }
+                Button { store.reminderEditor = ReminderEditor(card: card) } label: {
+                    Image(systemName: "plus.square").font(.system(size: 12, weight: .medium))
+                        .frame(width: 20, height: 22).contentShape(Rectangle())
+                }.buttonStyle(.plain).foregroundStyle(appearance.theme == .brutalist ? .white : appearance.muted)
+                    .help("Add a reminder").accessibilityLabel("Add a reminder to \(card.title)")
                 priorityButton
                 if foldsDetails {
                     Button { withAnimation(.easeOut(duration: 0.14)) { detailsExpanded.toggle() } } label: {
@@ -103,6 +108,7 @@ struct ConversationCard: View, Equatable {
                         if collapsed { dealtWithButton }
                     }
                     if !collapsed {
+                        reminderRows.padding(.top, 7)
                         if displayedColumn == .todo || disposition.todoNote != nil {
                             HStack(alignment: .top, spacing: 4) {
                                 Button { store.todoNoteCard = card } label: {
@@ -151,6 +157,9 @@ struct ConversationCard: View, Equatable {
                     }
                 }.padding(.horizontal, compact ? 8 : 10).padding(.bottom, compact ? 2 : collapsed ? 8 : 11)
             }
+            if collapsed {
+                reminderRows.padding(.horizontal, compact ? 8 : 10).padding(.bottom, 7)
+            }
             if compact && collapsed {
                 HStack { providerButton; Spacer(minLength: 0); dealtWithButton }
                     .padding(.horizontal, 8).padding(.bottom, 2)
@@ -164,6 +173,35 @@ struct ConversationCard: View, Equatable {
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.14), value: hovering)
             .onChange(of: displayedColumn) { _, _ in detailsExpanded = false }
+    }
+    @ViewBuilder private var reminderRows: some View {
+        if let reminders = disposition.reminders, !reminders.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(reminders) { reminder in
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Toggle(isOn: Binding(get: { false }, set: { checked in
+                            guard checked else { return }
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) {
+                                store.completeReminder(card.id, reminder.id)
+                            }
+                        })) { Text(reminder.text) }
+                            .toggleStyle(.checkbox).labelsHidden().controlSize(.small)
+                            .accessibilityLabel("Complete reminder: \(reminder.text)")
+                            .help("Complete this reminder")
+                        Button { store.reminderEditor = ReminderEditor(card: card, reminder: reminder) } label: {
+                            Text(reminder.text).font(appearance.font(11, weight: .medium))
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain).help("Edit reminder")
+                            .accessibilityLabel("Edit reminder: \(reminder.text)")
+                    }
+                    .foregroundStyle(appearance.ink)
+                    .padding(.horizontal, 7).padding(.vertical, 5)
+                    .background(Color(hex: 0xF3B52F).opacity(appearance.scheme == .dark ? 0.19 : 0.22),
+                                in: RoundedRectangle(cornerRadius: min(5, appearance.cornerRadius)))
+                }
+            }
+        }
     }
     private var priorityButton: some View {
         Button {
@@ -200,6 +238,7 @@ struct ConversationCard: View, Equatable {
     @ViewBuilder private var actions: some View {
         Button("Open in \(card.providerName)") { store.open(card) }
         Button("Request history", action: showHistory)
+        Button("Add reminder…") { store.reminderEditor = ReminderEditor(card: card) }
         Divider()
         if displayedColumn != .todo { Button("Move to To do") { store.mark(card, .todo) } }
         if displayedColumn == .todo || disposition.todoNote != nil {

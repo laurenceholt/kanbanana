@@ -68,8 +68,9 @@ struct SettingsView: View {
             Link("Privacy and OpenAI data handling", destination: URL(string: "https://github.com/laurenceholt/kanbanana/blob/main/PRIVACY.md")!)
             Divider()
             Text("Integrations").font(.headline)
-            ForEach(["claude", "codex", "chatgpt"], id: \.self) { p in HStack { Text(IntegrationInfo.title(p)); Spacer(); Text(store.health[p] ?? "Connecting").foregroundStyle(.secondary) }.font(.caption) }
+            ForEach(ProviderID.allCases.map(\.rawValue), id: \.self) { p in HStack { Text(IntegrationInfo.title(p)); Spacer(); Text(store.health[p] ?? "Connecting").foregroundStyle(.secondary) }.font(.caption) }
             IntegrationOptions(store: store)
+            Text("OpenCode 2 reads local conversations, including request history and the latest reply. Your OpenAI summary settings apply. Some live approval requests may only appear in OpenCode.").font(.caption).foregroundStyle(.secondary)
             Text("Experimental ChatGPT monitoring is off by default and outside the supported beta: reads the desktop catalog, opens chats in your browser, and shows status only when explicitly available. Messages, summaries, and Needs me detection are not available. Keep the source desktop app open to refresh its catalog.").font(.caption).foregroundStyle(.secondary)
             Text("Beta: reads local history. Live approval signals and exact navigation are still being validated. Quiet, unfinished turns show status unavailable.").font(.caption).foregroundStyle(.secondary)
             DataControls(store: store)

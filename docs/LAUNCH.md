@@ -1,12 +1,13 @@
 # Public launch checklist
 
-The source repository is public. The **0.4.10 (build 14)** candidate is being prepared as a private GitHub draft release, `v0.4.10-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
+The source repository is public. The **0.4.13 (build 18)** candidate is being prepared as a private GitHub draft release, `v0.4.13-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
 
 ## Supported first downloadable beta
 
 - Apple Silicon, macOS 14 or later.
 - Claude Desktop **Code** conversations with local Desktop metadata and readable transcripts.
 - Codex Desktop conversations with supported local history, including top-level tasks outside saved projects.
+- OpenCode 2 local conversations with opt-in monitoring and desktop session links.
 - Optional OpenAI summaries with explicit consent and your own API key.
 - ChatGPT monitoring remains an **off-by-default experiment**, outside the supported launch scope. No promise of complete cloud, remote, terminal-only or cross-Mac discovery. Intel builds are not provided.
 
@@ -15,9 +16,9 @@ The source repository is public. The **0.4.10 (build 14)** candidate is being pr
 - [x] Public source, architecture/contribution/privacy/security documentation and bundled asset/runtime licenses already exist.
 - [x] A fictional-data, phone-friendly demo and screenshots already exist.
 - [x] Developer ID and notarization setup previously verified; reuse existing credentials.
-- [x] Select current stability fixes and prepare 0.4.10/build 14 on `codex/release-0.4.10`.
+- [x] Select current stability fixes and prepare 0.4.13/build 18 on `codex/release-0.4.13`.
 - [x] Make ChatGPT monitoring explicitly opt-in and test upgrade behavior.
-- [x] Pass local Swift/Python tests and secret scanning on the final candidate (119 Swift / 61 Python; November 30).
+- [x] Pass local Swift/Python tests and secret scanning on the final candidate (125 Swift / 73 Python, December 31).
 - [ ] Pass GitHub CI for the candidate commit on macOS 15 and 26.
 - [ ] Sign and notarize the exact ZIP and DMG; validate stapled tickets, Gatekeeper and SHA-256 checksums.
 - [ ] Put the artifacts and release notes in an **unpublished draft** for owner-only testing.
@@ -28,9 +29,10 @@ Use [DOWNLOAD-TEST.md](DOWNLOAD-TEST.md), one stage at a time. Prior Air install
 
 - [ ] Download the candidate using the Air’s browser and install with normal Gatekeeper checks.
 - [ ] Run a local test conversation on the Air, then verify discovery, delivery, exact navigation and a second round.
-- [ ] Verify Focus/Projects, move/resize, project and To do notes, restart, and sleep/wake recovery.
+- [ ] Verify Focus/Projects, move/resize, card reminders, project and To do notes, restart, and sleep/wake recovery.
 - [ ] Verify optional summaries and saved-key persistence if using that feature in the test.
 - [ ] Exercise Claude-only, Codex-only, and both enabled using Settings where the native apps are available; clearly record any untested combination.
+- [ ] If OpenCode 2 is available, check opt-in, one local run, its session link and request history.
 - [ ] Record the tested artifact/hash, app/macOS/provider versions and results. Keep private conversation data out of public reports.
 
 ## Publish only after acceptance
@@ -44,7 +46,7 @@ Use [DOWNLOAD-TEST.md](DOWNLOAD-TEST.md), one stage at a time. Prior Air install
 
 ## Draft X copy for the downloadable beta
 
-> I made kanbanana to keep up with Claude Code and Codex: what's running, what came back, and what needs me. A little Mac window with projects and reminders.
+> I made kanbanana to keep up with Claude Code, Codex and OpenCode. It shows what's running, what came back, and what needs me. A little Mac window with projects and reminders.
 >
 > Open source. Free macOS beta for Apple Silicon.
 > https://github.com/laurenceholt/kanbanana
