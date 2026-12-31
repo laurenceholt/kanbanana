@@ -44,21 +44,23 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack { BananaMark().frame(width: 36, height: 36); Text("Welcome to kanbanana").font(.title2.bold()) }
-            Text("A small window for the Claude Code, Codex and OpenCode conversations stored on this Mac.")
-            ScrollView { VStack(alignment: .leading, spacing: 16) {
+            Text("See which conversations need your attention on this Mac.")
+            ScrollView { VStack(alignment: .leading, spacing: 12) {
             Text("Which apps do you use here?").font(.headline)
             ForEach(ProviderID.allCases.filter { $0 != .chatgpt }.map(\.rawValue), id: \.self) { provider in
                 Toggle(isOn: Binding(get: { !store.privacy.disabledProviders.contains(provider) }, set: { store.setProvider(provider, enabled: $0) })) {
                     Text("\(IntegrationInfo.title(provider)) · \(IntegrationInfo.versions[provider] ?? "Not installed")")
                 }
             }
-            Text("We look for local conversations active in the last two weeks, including finished ones. If this Mac has no supported history yet, your board will start empty.").font(.callout).fixedSize(horizontal: false, vertical: true)
-            Text("Do your agents work on another Mac?").font(.headline)
-            Text("Run kanbanana on that Mac. Boards do not sync between Macs. ChatGPT discovery requires a catalog in the desktop app on this Mac.").font(.callout).fixedSize(horizontal: false, vertical: true)
-            Text("No API key needed to get started").font(.headline)
-            Text("Claude, Codex and OpenCode cards show local excerpts. ChatGPT cards show titles and limited status only. Later, you can enable optional paid OpenAI summaries in Settings. A key is not needed to discover conversations.").font(.callout).fixedSize(horizontal: false, vertical: true)
-            Link("Read the privacy details", destination: URL(string: "https://github.com/laurenceholt/kanbanana/blob/main/PRIVACY.md")!)
-            Link("Getting started on this Mac", destination: HelpLinks.topic("your-first-conversation"))
+            Text("What happens next").font(.headline)
+            Text("We’ll check the last 14 days on this Mac. After seven quiet days, finished conversations move to the Parking lot. You can restore them anytime.").font(.callout).fixedSize(horizontal: false, vertical: true)
+            Text("New Mac?").font(.headline)
+            Text("Try a local request in a selected app. Its card appears automatically. For work on another Mac, run kanbanana there.").font(.callout).fixedSize(horizontal: false, vertical: true)
+            Text("No key needed. Cards show local excerpts. Optional paid OpenAI summaries are in Settings.").font(.callout).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 20) {
+                Link("Privacy", destination: URL(string: "https://github.com/laurenceholt/kanbanana/blob/main/PRIVACY.md")!)
+                Link("Getting started on this Mac", destination: HelpLinks.topic("your-first-conversation"))
+            }
             } }
             Button("Look for conversations") { store.completeOnboarding() }.buttonStyle(.borderedProminent)
         }.padding(24).frame(width: 470, height: 540).background(appearance.canvas).foregroundStyle(appearance.ink)
@@ -71,8 +73,16 @@ struct IntegrationOptions: View {
     @State private var claudeHome = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(ProviderID.allCases.map(\.rawValue), id: \.self) { provider in
-                Toggle("Monitor \(IntegrationInfo.title(provider)) (\(IntegrationInfo.versions[provider] ?? "Unknown"))", isOn: Binding(get: { !store.privacy.disabledProviders.contains(provider) }, set: { store.setProvider(provider, enabled: $0) }))
+            ForEach(ProviderID.allCases, id: \.self) { provider in
+                HStack {
+                    Toggle(IntegrationInfo.title(provider.rawValue), isOn: Binding(
+                        get: { store.enabledProviders.contains(provider) },
+                        set: { store.setProvider(provider.rawValue, enabled: $0) }
+                    )).fixedSize()
+                    Spacer()
+                    Text(store.integrationStatus(provider)).font(.callout).foregroundStyle(.primary)
+                        .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+                }
             }
             DisclosureGroup("Custom session locations") {
                 HStack { TextField("Codex home (default ~/.codex)", text: $codexHome); Button("Apply") { store.setSourceHome("codex", path: codexHome) } }
@@ -88,7 +98,6 @@ struct DataControls: View {
     @State private var restoreURL: URL?
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Divider()
             Text("Your data").font(.headline)
             Text("Seven rolling local backups, at most one per hour plus a backup before restoration. Exports contain requests and notes; diagnostic reports do not.").font(.caption)
             HStack {

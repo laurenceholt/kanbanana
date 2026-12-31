@@ -11,12 +11,13 @@ enum HelpLinks {
 
 struct BoardHelpMenu: View {
     let openSettings: () -> Void
+    let openSummaries: () -> Void
     var body: some View {
         Menu {
             Link("Getting started on this Mac", destination: HelpLinks.topic("your-first-conversation"))
             Link("How the board works", destination: HelpLinks.topic("using-the-board"))
             Link("Change your background", destination: HelpLinks.topic("appearance"))
-            Button("Set up summaries…", action: openSettings)
+            Button("Set up summaries…", action: openSummaries)
             Link("API key setup guide", destination: HelpLinks.topic("optional-ai-summaries"))
             Divider()
             Link("Missing conversations and troubleshooting", destination: HelpLinks.topic("missing-conversations"))
@@ -41,19 +42,19 @@ enum EmptyBoardState: Equatable {
         case .noLocalConversations: "No recent conversations found on this Mac"
         case .filtered: "No matching conversations"
         case .parkingEmpty: "Nothing parked here"
-        case .allParked: "Your conversations are parked"
+        case .allParked: "All conversations are in the parking lot"
         case .columnEmpty(let column): "Nothing in \(column.title)"
         }
     }
     var message: String {
         switch self {
-        case .scanning: "Checking local Claude Code, Codex and OpenCode histories and the limited ChatGPT catalog. You don't need to start a new job if recent history is already here."
+        case .scanning: "Looking for conversations in your selected apps."
         case .monitoringOff: "Choose Claude Desktop Code, Codex Desktop, OpenCode, or limited ChatGPT monitoring in Settings to start finding local conversations."
         case .connectionProblem: "Check the source status below. This doesn't mean your board is up to date. Retry, or open Settings to check your integrations."
-        case .noLocalConversations: "Start or continue a conversation in Claude Desktop's Code section, Codex Desktop or OpenCode on this Mac. Recent locally stored conversations can appear even when they have finished."
+        case .noLocalConversations: "Start or continue a local conversation in one of the apps turned on below. Its card will appear automatically."
         case .filtered: "Clear the search and project filter to see the rest of your board."
         case .parkingEmpty: "Conversations you park will appear here, ready to restore."
-        case .allParked: "Open the parking lot to find and restore them."
+        case .allParked: "Finished conversations move there after seven quiet days. Open the Parking lot and choose Restore to board to bring a card back."
         case .columnEmpty: "Your conversations may be in another status. Use the counts above to switch."
         }
     }
@@ -63,9 +64,9 @@ extension BoardStore {
     func emptyBoardState(focusColumn: Column? = nil) -> EmptyBoardState {
         if focusColumn == nil && (selectedProject != nil || !search.isEmpty) { return .filtered }
         if focusColumn == nil && parking { return .parkingEmpty }
+        if scanning { return .scanning }
         if cards.isEmpty {
             if ProviderID.allCases.allSatisfy({ privacy.disabledProviders.contains($0.rawValue) }) { return .monitoringOff }
-            if scanning { return .scanning }
             if !sourceWarnings.isEmpty || readerError != nil { return .connectionProblem }
             return .noLocalConversations
         }
@@ -87,14 +88,14 @@ struct EmptyBoardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if state == .scanning { ProgressView().controlSize(.small) }
-            Text(state.title).font(appearance.font(17, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
-            Text(state.message).font(appearance.font(12)).fixedSize(horizontal: false, vertical: true)
+            Text(state == .scanning ? store.scanLabel : state.title).font(appearance.font(17, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(state == .scanning ? store.scanScope + ". Cards appear here as each app responds." : state.message).font(appearance.font(12)).fixedSize(horizontal: false, vertical: true)
             if explainsSources {
                 Text("Working on another Mac?").font(appearance.font(12, weight: .semibold))
                 Text("Run kanbanana there. It doesn't sync boards between Macs or read cloud-only histories. An API key won't make missing conversations appear.")
                     .font(appearance.font(11)).foregroundStyle(appearance.muted).fixedSize(horizontal: false, vertical: true)
                 ForEach(ProviderID.allCases, id: \.self) { provider in
-                    Text("\(provider.title): \(store.privacy.disabledProviders.contains(provider.rawValue) ? "Monitoring off" : store.health[provider.rawValue] ?? "Not checked yet")")
+                    Text("\(provider.title) · \(store.integrationStatus(provider))")
                         .font(appearance.font(10)).foregroundStyle(appearance.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
@@ -107,9 +108,25 @@ struct EmptyBoardView: View {
                 Button("Clear filters") { store.selectProject(nil) }
             } else if state == .allParked {
                 Button("Open parking lot", action: openParking)
+                Button("Check integrations…", action: openSettings)
             }
         }.foregroundStyle(appearance.ink).padding(16).frame(maxWidth: 440, alignment: .leading)
             .background(appearance.paper.opacity(0.95), in: RoundedRectangle(cornerRadius: 10))
             .padding(10).frame(maxWidth: .infinity)
+    }
+}
+
+struct ScanProgress: View {
+    @ObservedObject var store: BoardStore
+    @Environment(\.boardAppearance) private var appearance
+    var body: some View {
+        HStack(spacing: 9) {
+            ProgressView().controlSize(.small)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(store.scanLabel).font(appearance.font(12, weight: .semibold))
+                Text(store.scanScope).font(appearance.font(11)).foregroundStyle(appearance.muted)
+            }.fixedSize(horizontal: false, vertical: true)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            .background(appearance.paper, in: RoundedRectangle(cornerRadius: 8))
     }
 }

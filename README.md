@@ -14,7 +14,7 @@ kanbanana puts those conversations on one board. See what needs you, read a shor
 
 *Screenshots and demo use fictional conversations.*
 
-**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.13** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
+**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.14** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
 
 ## A small place to pick up the thread
 
@@ -60,10 +60,12 @@ The build downloads a pinned, checksum-verified Python runtime and bundles it in
 ### First launch
 
 1. Choose which providers to monitor **on this Mac**. kanbanana looks for locally available conversations active in the last two weeks, including completed ones. If none exist here, the board explains how to get started.
-2. Open **Focus** to work through Ready to check, or **Projects** to work project by project.
-3. Optionally enable cloud summaries in Settings. Until then, cards show local excerpts.
+2. Press **⌘,** (Command and comma) or click the gear. **Integrations** shows which apps are being checked and how many conversations each has found. **Check again** repeats the scan.
+3. Finished conversations can go straight to the **Parking lot** after seven quiet days. Open the archive box and choose **Restore to board** on any card you want back.
+4. Open **Focus** to work through Ready to check, or **Projects** to work project by project.
+5. To try optional cloud summaries, open **Settings → Summaries**. Until then, cards show local excerpts.
 
-The banana and counts in the menu bar reopen the window. Closing the window keeps monitoring running; **Settings → Quit** stops the app. Double-click the app to restart.
+The banana and counts in the menu bar reopen the window. Closing the window keeps monitoring running; **Settings → Quit kanbanana** stops the app. Double-click the app to restart.
 
 ## Supported conversations
 
@@ -72,6 +74,8 @@ The banana and counts in the menu bar reopen the window. Closing the window keep
 | Claude Desktop | The **Code** section, using locally available session records. Chat and Cowork are outside this beta’s scope. |
 | Codex Desktop | Locally stored top-level conversations, including local tasks outside saved projects and scheduled runs. |
 | OpenCode 2 | Opt in under **Settings → Integrations**. Local top-level sessions with request history, status and replies. [Details](docs/USER-GUIDE.md#opencode). |
+
+**Does it work with OpenRouter?** If you use OpenRouter through OpenCode 2, enable **OpenCode** in **Settings → Integrations**. kanbanana reads the session that OpenCode saves on this Mac. It has no direct OpenRouter connection and cannot import your OpenRouter activity. Optional summaries require an OpenAI API key.
 
 **What about terminal users?** Standalone Claude Code CLI sessions are not discovered: the Claude reader needs Desktop Code session metadata. The Codex reader includes local CLI records when they use the supported database/history format, but cards open Codex Desktop, not a terminal. A terminal-only workflow is not end-to-end validated or a supported launch promise.
 
@@ -106,7 +110,7 @@ There is no kanbanana account, telemetry service or developer-operated backend. 
 
 You can choose the model, exclude projects and set a daily attempt limit. The default is 100 attempts; each can retry once. This is an attempt cap, not a dollar budget. [Full privacy, retention and cost controls →](PRIVACY.md)
 
-Your board lives in `~/Library/Application Support/Agent Kanban/` (the historical name preserves existing installations). Settings includes **Export board**, **Restore**, **Open data folder** and **Diagnostics**. Seven rotating backups are kept locally. Board exports contain private text; use sanitized Diagnostics when reporting a problem. [Recovery and troubleshooting →](docs/TROUBLESHOOTING.md)
+Your board lives in `~/Library/Application Support/Agent Kanban/` (the historical name preserves existing installations). **Settings → Data** includes **Export board**, **Restore**, **Open data folder** and **Diagnostics**. Seven rotating backups are kept locally. Board exports contain private text; use sanitized Diagnostics when reporting a problem. [Recovery and troubleshooting →](docs/TROUBLESHOOTING.md)
 
 ## Make it yours
 

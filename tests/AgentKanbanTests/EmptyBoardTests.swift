@@ -61,4 +61,66 @@ final class EmptyBoardTests: XCTestCase {
         XCTAssertFalse(store.visible.isEmpty)
         await store.stop()
     }
+
+    @MainActor func testFirstDeltaIsKeptAndDisabledSourcesCannotBlockStartup() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let card = try XCTUnwrap(DemoData.state().cards.first { $0.provider == "codex" })
+        let reader = ImmediateMonitor(card: card)
+        var state = SavedState()
+        state.onboardingComplete = true
+        let store = BoardStore(root: root, initialState: state, monitor: reader, credentials: DemoCredentials())
+        await store.ready()
+        XCTAssertNil(store.readerError)
+        XCTAssertEqual(store.cards.map(\.id), [card.id])
+        XCTAssertEqual(store.waitingForProviders, [.codex])
+        XCTAssertTrue(store.scanning)
+        XCTAssertEqual(store.scanLabel, "Checking Codex…")
+        XCTAssertEqual(store.integrationStatus(.opencode), "Off")
+        XCTAssertEqual(store.integrationStatus(.claude), "No local sessions")
+        reader.finish()
+        XCTAssertFalse(store.scanning)
+        XCTAssertEqual(store.integrationStatus(.codex), "1 local conversation")
+        store.retryStatus()
+        XCTAssertTrue(store.scanning)
+        reader.finish()
+        XCTAssertFalse(store.scanning)
+        XCTAssertEqual(store.cards.count, 1)
+        await store.stop()
+    }
+
+    @MainActor func testOnboardingWithNoEnabledSourcesDoesNotWaitForReplies() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = BoardStore(root: root, monitor: ImmediateMonitor(card: nil), credentials: DemoCredentials())
+        await store.ready()
+        XCTAssertTrue(store.needsOnboarding)
+        for provider in store.enabledProviders { store.setProvider(provider.rawValue, enabled: false) }
+        store.completeOnboarding()
+        XCTAssertFalse(store.scanning)
+        XCTAssertEqual(store.emptyBoardState(), .monitoringOff)
+        await store.stop()
+    }
+}
+
+/// Replies inside start(), before the store can finish its first Keychain check.
+@MainActor private final class ImmediateMonitor: SessionMonitoring {
+    let card: Conversation?
+    var reply: (@MainActor @Sendable (ProviderSnapshot) -> Void)?
+    init(card: Conversation?) { self.card = card }
+    func start(_ configuration: ReaderConfiguration, receive: @escaping @MainActor @Sendable (ProviderSnapshot) -> Void) {
+        guard let card else { return }
+        reply = receive
+        receive(ProviderSnapshot(provider: .claude, cards: [], health: ProviderHealth(.noSessions),
+            inventoryComplete: false, knownIDs: [], scannedAt: 100, completeHistory: false))
+        receive(ProviderSnapshot(provider: .codex, cards: [card], health: ProviderHealth(.connected),
+            inventoryComplete: false, knownIDs: [], scannedAt: 101, completeHistory: false))
+    }
+    func finish() {
+        guard let card else { return }
+        reply?(ProviderSnapshot(provider: .codex, cards: [], health: ProviderHealth(.connected),
+            inventoryComplete: true, knownIDs: [card.id], scannedAt: 102, completeHistory: false))
+    }
+    func stop() async { reply = nil }
+    func history(_ card: Conversation, before: String?) async throws -> HistoryPage { throw ReaderFailure.missing }
 }

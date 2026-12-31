@@ -2,6 +2,10 @@
 
 Compatibility is based on dated observations and tests, not an official integration contract. The native-use matrix below records the September source-beta checks; later automated checks are listed separately.
 
+## 0.4.14 beta 1
+
+Build 19 addresses the blank macOS Settings window observed during the build 18 installation test. Startup tests cover an immediate first batch of cards, a final inventory, disabled sources and a retry. Local runs passed 127 Swift tests and 73 Python tests. The [MacBook Air test](DOWNLOAD-TEST.md) includes opening Settings from both entry points and checking the scan result.
+
 ## 0.4.13 beta 1 — 31 December 2026
 
 Build 18 packages the Studio changes for MacBook Air testing. Local checks passed for all 125 Swift tests with warnings treated as errors and 73 Python tests using the bundled runtime. These cover OpenCode monitoring and navigation, optional provider settings, card reminder persistence and collapsed layouts. An isolated empty home produced zero cards for all four integrations. Apple accepted the app and the APFS disk image. The ZIP, mounted app and a fresh copy from the image passed strict code signature, stapling and Gatekeeper checks with identical app contents. The earlier HFS+ image introduced Finder metadata on embedded files and was discarded. Separate Mac installation and live navigation checks remain pending.

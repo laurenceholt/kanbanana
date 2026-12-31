@@ -4,7 +4,11 @@ import SwiftUI
 
 @main struct AgentKanbanApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    var body: some Scene { Settings { EmptyView() } }
+    var body: some Scene {
+        Settings {
+            SettingsView(store: delegate.store, closeWindow: { NSApp.keyWindow?.performClose(nil) })
+        }
+    }
 }
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem!
@@ -12,22 +16,25 @@ import SwiftUI
     private var layout = BoardLayout(rawValue: UserDefaults.standard.string(forKey: "boardLayout") ?? "") ?? .columns
     private var changingLayout = false
     private var frameName: String { layout.frameName }
-    private var store: BoardStore!
+    let store: BoardStore
     private var demoRoot: URL?
     private var preferences = UserDefaults.standard
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        // The board is an ordinary Mac window, including Dock/Cmd-Tab activation.
-        // Keep this consistent with LSUIElement=false in the packaged app.
-        NSApplication.shared.setActivationPolicy(.regular)
+    // The Settings scene and the AppKit board must share one repository and reader.
+    override init() {
         if CommandLine.arguments.contains("--demo") {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent("kanbanana-demo-" + UUID().uuidString)
             demoRoot = root
-            preferences = UserDefaults(suiteName: root.lastPathComponent)!
-            preferences.set(BoardLayout.focus.rawValue, forKey: "boardLayout")
+            let demoPreferences = UserDefaults(suiteName: root.lastPathComponent)!
+            demoPreferences.set(BoardLayout.focus.rawValue, forKey: "boardLayout")
+            preferences = demoPreferences
             layout = .focus
             store = BoardStore(root: root, start: false, initialState: DemoData.state(), credentials: DemoCredentials(),
                                summarize: { _, _, _ in throw DemoCredentials.Disabled() })
         } else { store = BoardStore() }
+        super.init()
+    }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.setActivationPolicy(.regular)
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.target = self
         statusItem.button?.action = #selector(toggle)
@@ -115,7 +122,7 @@ import SwiftUI
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         Task { [weak self] in
-            await self?.store?.stop()
+            await self?.store.stop()
             if let root = self?.demoRoot {
                 try? FileManager.default.removeItem(at: root)
                 self?.preferences.removePersistentDomain(forName: root.lastPathComponent)

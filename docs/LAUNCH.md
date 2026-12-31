@@ -1,6 +1,6 @@
 # Public launch checklist
 
-The source repository is public. The **0.4.13 (build 18)** candidate is being prepared as a private GitHub draft release, `v0.4.13-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
+The source repository is public. The **0.4.14 (build 19)** candidate is being prepared as a private GitHub draft release, `v0.4.14-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
 
 ## Supported first downloadable beta
 
@@ -16,11 +16,11 @@ The source repository is public. The **0.4.13 (build 18)** candidate is being pr
 - [x] Public source, architecture/contribution/privacy/security documentation and bundled asset/runtime licenses already exist.
 - [x] A fictional-data, phone-friendly demo and screenshots already exist.
 - [x] Developer ID and notarization setup previously verified; reuse existing credentials.
-- [x] Select current stability fixes and prepare 0.4.13/build 18 on `codex/release-0.4.13`.
+- [x] Select current stability fixes and prepare 0.4.14/build 19 on `codex/release-0.4.14`.
 - [x] Make ChatGPT monitoring explicitly opt-in and test upgrade behavior.
-- [x] Pass local Swift/Python tests and secret scanning on the final candidate (125 Swift / 73 Python, December 31).
+- [ ] Pass local Swift/Python tests and secret scanning on the final candidate.
 - [ ] Pass GitHub CI for the candidate commit on macOS 15 and 26.
-- [x] Sign and notarize the app and APFS disk image. Validate tickets, Gatekeeper, SHA-256 checksums and the copied app.
+- [ ] Sign and notarize the app and APFS disk image. Validate tickets, Gatekeeper, SHA-256 checksums and the copied app.
 - [ ] Put the artifacts and release notes in an **unpublished draft** for owner-only testing.
 
 ## MacBook Air acceptance
@@ -28,6 +28,7 @@ The source repository is public. The **0.4.13 (build 18)** candidate is being pr
 Use [DOWNLOAD-TEST.md](DOWNLOAD-TEST.md), one stage at a time. Prior Air installation proved the older download could launch; it did not test local agent discovery. An empty board with no local work is expected, not a failure.
 
 - [ ] Download the candidate using the Air’s browser and install with normal Gatekeeper checks.
+- [ ] Open Settings with Command-comma and the gear. Verify the scan finishes, including when there are only parked cards.
 - [ ] Run a local test conversation on the Air, then verify discovery, delivery, exact navigation and a second round.
 - [ ] Verify Focus/Projects, move/resize, card reminders, project and To do notes, restart, and sleep/wake recovery.
 - [ ] Verify optional summaries and saved-key persistence if using that feature in the test.

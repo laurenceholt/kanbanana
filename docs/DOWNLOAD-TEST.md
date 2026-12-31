@@ -2,23 +2,25 @@
 
 Use the exact release artifact on an Apple Silicon Mac running macOS 14 or later. A second physical Mac is required before advertising broader binary compatibility. Do not use real conversation screenshots or exports in public reports.
 
-## Guided MacBook Air test for 0.4.13 (build 18)
+## Guided MacBook Air test for 0.4.14 (build 19)
 
-Use the notarized **kanbanana-0.4.13-arm64.dmg**. For a draft release, sign in to GitHub as the repository owner and find **kanbanana 0.4.13 beta 1** under Releases. Test the DMG first. No API key is needed.
+Use the notarized **kanbanana-0.4.14-arm64.dmg**. For a draft release, sign in to GitHub as the repository owner and find **kanbanana 0.4.14 beta 1** under Releases. Test the DMG first. No API key is needed.
 
 ### Stage 1 — install and open
 
-1. On the Air, quit an older kanbanana using **Settings → Quit** if it is running.
+1. On the Air, quit an older kanbanana with **⌘Q** if it is running.
 2. Download the candidate DMG from the draft release using the Air’s browser. Open the downloaded file.
 3. Drag **kanbanana** onto **Applications** in the disk image. Choose **Replace** if offered. Keep the app’s existing data; do not delete its support folder.
 4. Eject the kanbanana disk image in Finder, then open **Applications → kanbanana**. Accept the normal macOS first-open confirmation. Stop and report any damaged-app, unidentified-developer or security-block message; do not bypass it.
 5. If onboarding appears, select the supported apps installed on the Air. An empty board is expected if your work lives on the Studio. No API key is needed for this stage.
-6. Move the window and resize it in Focus and Projects. Report whether the app opened normally and the window moves/resizes.
+6. Press **⌘,** and confirm the Settings window contains **Integrations**, **Summaries** and **Data**. Click **Check again** in Integrations. Check that each enabled source leaves Checking and reports a count or a specific status. Close Settings and confirm the gear opens the same controls.
+7. If your only cards are parked, open the Parking lot, restore a card and choose **Back to board**. Confirm the card is visible.
+8. Move the window and resize it in Focus and Projects. Report whether the app opened normally and the window moves/resizes.
 
 ### Stage 2 — one local conversation
 
 1. In Finder, create an empty folder named **kanbanana-test** in Documents.
-2. Open that folder as a local project in **Claude Desktop’s Code section**, **Codex Desktop** or **OpenCode 2** on the Air. For OpenCode, turn on **? → Settings → Integrations → Monitor OpenCode** first. Use the Air as the execution location, not the Studio. Ordinary ChatGPT chat is outside this test.
+2. Open that folder as a local project in **Claude Desktop’s Code section**, **Codex Desktop** or **OpenCode 2** on the Air. For OpenCode, turn on **? → Settings → Integrations → OpenCode** first. Use the Air as the execution location, not the Studio. Ordinary ChatGPT chat is outside this test.
 3. Send: **“For a local kanbanana test, run a shell command that waits 30 seconds, then create TEST.txt containing ‘First round complete’. Tell me when it is done.”**
 4. While it runs, check kanbanana’s **Running** category. After delivery, check **Ready to check**. Click its card and confirm that the correct conversation opens.
 5. Mark the card **Dealt with**. In the same conversation send: **“Append ‘Second round complete’ to TEST.txt and tell me when done.”** Confirm it reappears, then reaches Ready to check.

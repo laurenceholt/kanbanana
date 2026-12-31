@@ -16,7 +16,7 @@ struct BoardView: View {
     @AppStorage private var theme: BoardTheme
     @AppStorage private var artOffset: Int
     @State private var detail: Conversation?
-    @State private var settings = false
+    @State private var settings: SettingsSection?
     @State private var projects = false
     @State private var unavailableExpanded = true
     @FocusState private var searchFocused: Bool
@@ -43,7 +43,7 @@ struct BoardView: View {
             VStack(spacing: 0) {
                 Group {
                     if layout == .focus {
-                        FocusBoard(store: store, background: $background, cardPaper: $cardPaper, theme: $theme, artOffset: $artOffset, artContext: artContext, openSettings: { settings = true }, changeLayout: { store.parking = false; layout = $0 }) { card in
+                        FocusBoard(store: store, background: $background, cardPaper: $cardPaper, theme: $theme, artOffset: $artOffset, artContext: artContext, openSettings: { settings = .integrations }, openSummaries: { settings = .summaries }, changeLayout: { store.parking = false; layout = $0 }) { card in
                             cardView(card, opensProjectBoard: true)
                         }
                     } else { fullBoard }
@@ -62,7 +62,7 @@ struct BoardView: View {
         .disabled(store.isLoading)
         .sheet(isPresented: $store.needsOnboarding) { WelcomeView(store: store).interactiveDismissDisabled().preferredColorScheme(appearance.scheme) }
         .sheet(item: $detail) { c in HistoryView(store: store, cardID: c.id).preferredColorScheme(appearance.scheme) }
-        .sheet(isPresented: $settings) { SettingsView(store: store).preferredColorScheme(appearance.scheme) }
+        .sheet(item: $settings) { SettingsView(store: store, section: $0).preferredColorScheme(appearance.scheme) }
         .sheet(isPresented: $projects) { ProjectsView(store: store).preferredColorScheme(appearance.scheme) }
         .sheet(item: $store.reminderEditor) { editor in
             ReminderEditorView(store: store, editor: editor).preferredColorScheme(appearance.scheme)
@@ -74,6 +74,17 @@ struct BoardView: View {
         VStack(spacing: 0) {
             header
             projectStrip
+            if store.parking {
+                HStack {
+                    Label("Parking lot", systemImage: "archivebox").font(appearance.font(13, weight: .semibold))
+                    Text("Restore a card to bring it back to the board.").font(appearance.font(11))
+                    Spacer()
+                    Button("Back to board") { store.parking = false }.controlSize(.small)
+                }.padding(.horizontal, 18).padding(.bottom, 8)
+            }
+            if store.scanning && !store.visible.isEmpty {
+                ScanProgress(store: store).padding(.horizontal, 18).padding(.bottom, 8)
+            }
             if let id = store.selectedProject, let p = store.saved.projects.first(where: { $0.id == id }) {
                 projectNote(p)
             }
@@ -101,7 +112,7 @@ struct BoardView: View {
             }
             if store.visible.isEmpty {
                 ScrollView {
-                    EmptyBoardView(store: store, openSettings: { settings = true }, openParking: { store.parking = true })
+                    EmptyBoardView(store: store, openSettings: { settings = .integrations }, openParking: { store.parking = true })
                         .padding(.vertical, 20)
                 }.frame(maxHeight: .infinity)
             } else {
@@ -175,9 +186,9 @@ struct BoardView: View {
                     guard let card = store.cards.first(where: { $0.id == id }) else { return false }
                     store.park(card, true); return true
                 }
-            BoardHelpMenu(openSettings: { settings = true })
+            BoardHelpMenu(openSettings: { settings = .integrations }, openSummaries: { settings = .summaries })
             AppearanceMenu(background: $background, cards: $cardPaper, theme: $theme, artOffset: $artOffset, artContext: artContext)
-            Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 13)) }.buttonStyle(QuietIconButton()).help("Settings").accessibilityLabel("Settings")
+            Button { settings = .integrations } label: { Image(systemName: "gearshape").font(.system(size: 13)) }.buttonStyle(QuietIconButton()).help("Settings").accessibilityLabel("Settings")
         }.padding(.horizontal, 18).padding(.vertical, 7)
             .background(appearance.canvas)
     }
@@ -244,7 +255,7 @@ struct BoardView: View {
     }
     private var footer: some View {
         HStack(spacing: 7) {
-            ForEach(ProviderID.allCases, id: \.self) { source in
+            ForEach(store.enabledProviders, id: \.self) { source in
                 let provider = source.rawValue
                 let captured = store.cards.filter { $0.provider == provider }.count
                 let shown = store.visible.filter { $0.provider == provider }.count
@@ -254,8 +265,8 @@ struct BoardView: View {
                         Circle().fill(store.providerHealth[source]?.status == .connected ? Color(hex: 0x5C8165) : .orange).frame(width: 4, height: 4).overlay(Circle().stroke(appearance.canvas, lineWidth: 1))
                     }
                     Text("\(shown)/\(captured)").font(BoardStyle.label(9))
-                }.help("\(provider == "claude" ? "Claude" : "Codex"): \(shown) shown, \(captured) captured, including parked conversations. \(store.health[provider] ?? "Connecting")")
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(provider == "claude" ? "Claude" : "Codex"): \(shown) shown, \(captured) captured")
+                }.help("\(source.title): \(shown) shown, \(captured) captured, including parked conversations. \(store.health[provider] ?? "Connecting")")
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(source.title): \(shown) shown, \(captured) captured")
             }
             Text("\(store.visible.count) OF \(store.parking ? store.parkedCount : store.cards.count - store.parkedCount) \(store.parking ? "PARKED" : "SHOWN")").font(BoardStyle.label(8)).tracking(0.7).padding(.leading, 3)
             if store.selectedProject != nil || !store.search.isEmpty {
@@ -263,7 +274,7 @@ struct BoardView: View {
             }
             Spacer()
             if store.summaryIssue != nil || !store.saved.aiEnabled {
-                Button { settings = true } label: {
+                Button { settings = .summaries } label: {
                     Label(store.summaryIssue == nil ? "Summaries off" : "Summaries paused", systemImage: "text.bubble")
                 }.buttonStyle(.plain).font(appearance.font(9)).foregroundStyle(appearance.ink).help("Open summary settings")
             } else if store.isSummarizing {
@@ -273,7 +284,7 @@ struct BoardView: View {
                 Text("LOCAL BETA").font(BoardStyle.label(8)).tracking(0.9).foregroundStyle(appearance.muted.opacity(0.65))
             }
             Rectangle().fill(appearance.line).frame(width: 1, height: 10).padding(.horizontal, 3)
-            Text(store.scanning ? "Reading source history…" : store.statusCheckMessage ?? store.updatedAt.map { "Synced " + $0.formatted(date: .omitted, time: .shortened) } ?? "Connecting…")
+            Text(store.scanning ? store.scanScope : store.monitoringLabel)
                 .font(appearance.font(9)).lineLimit(1)
             StatusRetryButton(store: store)
         }.foregroundStyle(appearance.muted).padding(.horizontal, 19).padding(.vertical, 9)
@@ -291,6 +302,6 @@ struct StatusRetryButton: View {
                 .background(appearance.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
         }.buttonStyle(.plain).disabled(store.scanning).accessibilityLabel("Retry status")
             .accessibilityValue(store.scanning ? "Checking" : store.statusCheckMessage ?? "Ready")
-            .help("Reread Claude and Codex history for every tracked conversation, including parked cards. " + (store.statusCheckMessage ?? ""))
+            .help("Check enabled apps on this Mac again, including parked conversations. " + (store.statusCheckMessage ?? ""))
     }
 }

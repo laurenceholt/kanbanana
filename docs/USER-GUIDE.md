@@ -11,9 +11,13 @@ A small window for keeping up with your Claude Code, Codex and OpenCode conversa
 **Use kanbanana on the Mac where your conversations are stored.** If all your work runs on a Mac Studio, installing kanbanana on your MacBook Air won't bring that work across. There is no cross-Mac board sync or cloud-history connection. An API key is unrelated to discovery.
 
 1. Open kanbanana. On the welcome screen, choose the integrations you use: **Claude Desktop Code**, **Codex Desktop** or **OpenCode**, then click **Look for conversations**.
-2. Give the local scan a moment. The initial import looks for supported conversations active in the last two weeks, including finished ones. A job doesn't have to be running now.
+2. Watch for the names of the apps being checked. The first scan includes finished conversations active in the last 14 days. After seven quiet days a finished conversation may already be in the **Parking lot**. Choose **Restore to board** on a card to bring it back, or **Back to board** to leave the Parking lot.
 3. If the board is empty, open Claude Desktop's **Code** section, Codex Desktop or OpenCode **on this Mac**. Start or continue a locally stored conversation, then return to kanbanana. It checks automatically; **Check again** requests another scan.
 4. If no card appears, read the source status on the empty board and follow [Missing conversations](#missing-conversations). Starting a task on this Mac does not guarantee that its history is local: newer cloud-backed Codex histories are not supported.
+
+Press **⌘,** (Command and comma), click the gear, or choose **? → Settings**. **Integrations** shows the current status for each app. Counts include parked conversations. **Off** means you’ve left that app unchecked. **No local sessions** means the app was checked but no local sessions were available. **Check again** repeats the scan. New activity appears automatically.
+
+<img src="guide/integrations.png" width="540" alt="Integrations showing local counts for Claude and Codex alongside the switches for OpenCode and ChatGPT">
 
 <img src="guide/empty-focus.png" width="300" alt="An empty Focus board explaining local discovery, working on another Mac, and checking integrations">
 
@@ -23,7 +27,9 @@ Once a card appears, clicking its conversation title opens the conversation in i
 
 ## OpenCode
 
-Choose **? → Settings → Integrations → Monitor OpenCode**. OpenCode is optional on both fresh installs and upgrades. Your existing optional OpenAI summary settings apply.
+**Does it work with OpenRouter?** If you use OpenRouter through OpenCode 2, enable **OpenCode** in **Settings → Integrations**. kanbanana reads the session that OpenCode saves on this Mac. It has no direct OpenRouter connection and cannot import your OpenRouter activity. Optional summaries require an OpenAI API key.
+
+Choose **? → Settings → Integrations → OpenCode**. OpenCode is optional on both fresh installs and upgrades. Your existing optional OpenAI summary settings apply.
 
 - Each recent top-level conversation in the local OpenCode 2 database has one card. A session started from a terminal can appear if it writes to this same database. Clicking the card opens the session in OpenCode Desktop.
 - Child agents stay with the parent conversation. A recent active child can keep the parent in Running. Stale shell job records alone cannot keep a conversation running.
@@ -106,14 +112,14 @@ Summaries help you scan the board. They don't run your agents, verify the work, 
 
 ### Set up a key
 
-1. In Focus, choose **? → Set up summaries…**. In the full board, use that menu or the **gear** button.
+1. In Focus, choose **? → Set up summaries…**. You can also open **Settings → Summaries** from either view.
 2. Click **Open API keys** and sign in to the [OpenAI API platform](https://platform.openai.com/api-keys). Choose your API project and create a new secret key. If API billing is not set up, use the **API billing** link. This is separate from a ChatGPT subscription. OpenAI's [official quickstart](https://developers.openai.com/api/docs/quickstart) explains API keys and billing.
 3. Copy the complete secret key, return to kanbanana, paste it into **OpenAI API key**, and click **Save key**. Never paste it into a conversation or public issue.
 4. Look for **API key saved in macOS Keychain**. The input clears deliberately: the stored key stays hidden. You do not need to paste it again every time you open Settings. Saving confirms storage, not that OpenAI has accepted a request yet.
 5. Read the privacy explanation, choose your daily summary limit and any excluded projects, then turn on **Enable summaries**. Saving the key alone leaves summaries off.
 6. Check the summary status below the controls. A real request establishes whether the key, billing and selected model work. If something fails, resolve the reported problem and use **Retry summaries**.
 
-<img src="guide/summaries.png" width="550" alt="Summary settings with a fictional example, API key and billing links, secure storage status and a separate enable switch">
+<img src="guide/summaries.png" width="550" alt="Summaries tab with API key and billing links and secure storage status">
 
 **Costs and privacy:** selected request text and the latest agent report go directly from your Mac to OpenAI. Project goals, card reminders and To do notes stay on your Mac. The default daily limit is 100 summary attempts; each can make up to two API calls. This is an attempt limit, not a dollar cap. Cost depends on your model and text length. Use the API platform's billing controls and usage reports as well.
 
@@ -139,8 +145,8 @@ Drag the native **title bar** to move the window. Drag a window edge or corner t
 
 kanbanana appears in the Dock and in Command-Tab, as well as the menu bar.
 
-Closing the window keeps monitoring running. Click the banana/counts in the macOS menu bar to reopen it. **Settings → Quit** stops the app; open kanbanana again to restart.
+Closing the window keeps monitoring running. Click the banana/counts in the macOS menu bar to reopen it. **Settings → Quit kanbanana** stops the app; open kanbanana again to restart.
 
 Updates come from [GitHub Releases](https://github.com/laurenceholt/kanbanana/releases); there is no automatic updater. Quit kanbanana before replacing the app. Keep `~/Library/Application Support/Agent Kanban/` so your board, project notes and preferences survive.
 
-Settings offers **Export board**, **Restore**, and **Diagnostics**. Exported boards contain private text; keep them private. When reporting a problem, include the app, provider and macOS versions and sanitized diagnostics rather than conversation histories or keys. See [recovery instructions](TROUBLESHOOTING.md).
+**Settings → Data** offers **Export board**, **Restore**, and **Diagnostics**. Exported boards contain private text; keep them private. When reporting a problem, include the app, provider and macOS versions and sanitized diagnostics rather than conversation histories or keys. See [recovery instructions](TROUBLESHOOTING.md).

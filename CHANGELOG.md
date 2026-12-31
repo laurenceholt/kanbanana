@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.4.13-beta.1 (release candidate)
+## 0.4.14-beta.1 (release candidate)
+
+App version 0.4.14, build 19. Supersedes build 18 for MacBook Air testing.
+
+- Open the same settings controls from the macOS menu, Command-comma, Help and the gear. See Integrations first, with separate Summaries and Data tabs.
+- Keep early replies during startup and wait only for enabled apps. Show which apps are still being checked and the result for each one.
+- Explain the first 14 days of local discovery, identify the Parking lot and provide a way back to the board.
+
+## 0.4.13-beta.1 (previous candidate)
 
 App version `0.4.13`, build `18`. Supersedes 0.4.10 for MacBook Air testing.
 

@@ -18,6 +18,7 @@ struct FocusBoard<CardContent: View>: View {
     @Binding var artOffset: Int
     let artContext: String
     let openSettings: () -> Void
+    let openSummaries: () -> Void
     let changeLayout: (BoardLayout) -> Void
     let cardContent: (Conversation) -> CardContent
     @State private var expanded: Column = .ready
@@ -37,7 +38,7 @@ struct FocusBoard<CardContent: View>: View {
                     Text("kanbanana").font(appearance.font(13, weight: .semibold)).tracking(-0.3)
                     Spacer(minLength: 0)
                 }.frame(maxHeight: .infinity)
-                BoardHelpMenu(openSettings: openSettings)
+                BoardHelpMenu(openSettings: openSettings, openSummaries: openSummaries)
             }
             .foregroundStyle(appearance.ink)
             .frame(maxWidth: .infinity, alignment: .leading).frame(height: 28)
@@ -71,6 +72,9 @@ struct FocusBoard<CardContent: View>: View {
 
             ScrollView {
                 VStack(spacing: appearance.theme == .art ? 12 : 8) {
+                    if store.scanning && !store.focusCards(in: expanded).isEmpty {
+                        ScanProgress(store: store)
+                    }
                     ForEach(store.focusCards(in: expanded)) { card in cardContent(card) }
                     if store.focusCards(in: expanded).isEmpty {
                         EmptyBoardView(store: store, focusColumn: expanded, openSettings: openSettings, openParking: {

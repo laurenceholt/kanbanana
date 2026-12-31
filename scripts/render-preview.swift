@@ -36,6 +36,7 @@ import SwiftUI
         switch mode {
         case "welcome": content = AnyView(WelcomeView(store: store))
         case "settings": content = AnyView(SettingsView(store: store))
+        case "summaries": content = AnyView(SettingsView(store: store, section: .summaries))
         case "artlibrary": content = AnyView(ArtLibraryView(artOffset: .constant(0), context: ""))
         case "artcrops":
             content = AnyView(VStack(alignment: .leading, spacing: 12) {
@@ -63,8 +64,8 @@ import SwiftUI
         let view = content.environment(\.artResourceRoot, resources).environment(\.colorScheme, BoardAppearance.saved(in: preferences).scheme).environment(\.boardAppearance, BoardAppearance.saved(in: preferences))
         let host = NSHostingView(rootView: view)
         let boardMode = ["board", "stacks", "lanes", "outage", "parking", "emptyboard"].contains(mode)
-        let width = Double(ProcessInfo.processInfo.environment["KANBAN_PREVIEW_WIDTH"] ?? (["focus", "emptyfocus"].contains(mode) ? "300" : boardMode ? "840" : "500")) ?? 840
-        host.frame = NSRect(x: 0, y: 0, width: width, height: mode == "artcrops" ? Double((ArtBackdrop.artworks.count + 5) / 6 * 325 + 80) : mode == "artlibrary" ? 570 : ["focus", "emptyfocus"].contains(mode) ? 740 : mode == "settings" ? 620 : mode == "welcome" ? 540 : boardMode ? 574 : 450)
+        let width = Double(ProcessInfo.processInfo.environment["KANBAN_PREVIEW_WIDTH"] ?? (["focus", "emptyfocus"].contains(mode) ? "300" : boardMode ? "840" : ["settings", "summaries"].contains(mode) ? "540" : "500")) ?? 840
+        host.frame = NSRect(x: 0, y: 0, width: width, height: mode == "artcrops" ? Double((ArtBackdrop.artworks.count + 5) / 6 * 325 + 80) : mode == "artlibrary" ? 570 : ["focus", "emptyfocus"].contains(mode) ? 740 : ["settings", "summaries"].contains(mode) ? 510 : mode == "welcome" ? 540 : boardMode ? 574 : 450)
         host.layoutSubtreeIfNeeded()
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
         host.cacheDisplay(in: host.bounds, to: rep)

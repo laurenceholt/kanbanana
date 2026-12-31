@@ -37,8 +37,8 @@ import KanbananaServices
     private var isStopped = false
     private var epoch = UUID()
     private var revision: UInt64 = 0
-    private var discoveryDays = 14
-    private var waitingForProviders = Set<ProviderID>()
+    private(set) var discoveryDays = 14
+    @Published private(set) var waitingForProviders = Set<ProviderID>()
     private var saveTask: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
     private var summaryObservation: AnyCancellable?
@@ -81,7 +81,6 @@ import KanbananaServices
     func ready() async { await loadTask?.value }
 
     private func loadInitial(_ initial: SavedState?) async {
-        defer { isLoading = false }
         do {
             let loaded = try await repository.load()
             epoch = loaded.epoch
@@ -89,6 +88,9 @@ import KanbananaServices
             dataStatus = loaded.warning
             prepareProjectAppearance()
             needsOnboarding = monitoringEnabled && saved.onboardingComplete == false
+            // A reader can reply immediately while Keychain is still answering.
+            // Its first delta may be the only one containing these cards.
+            isLoading = false
             if monitoringEnabled && !needsOnboarding && !isStopped {
                 startReader()
                 await summaries.refreshKeyStatus()
@@ -96,6 +98,7 @@ import KanbananaServices
             onChange?()
         } catch {
             storageWritable = false
+            isLoading = false
             scanning = false
             self.error = "Could not load saved board. Your existing file has been preserved; saving is disabled until recovery."
         }
@@ -123,8 +126,36 @@ import KanbananaServices
     func column(_ card: Conversation) -> Column { Lifecycle.column(card, disposition(card)) }
     func project(_ card: Conversation) -> Project? { saved.projects.first { $0.id == disposition(card).projectID } }
     func count(_ column: Column) -> Int { cards.filter { !disposition($0).parked && self.column($0) == column }.count }
+    var enabledProviders: [ProviderID] {
+        ProviderID.allCases.filter { !privacy.disabledProviders.contains($0.rawValue) }
+    }
+    var scanLabel: String {
+        if isLoading { return "Opening your board…" }
+        if needsOnboarding { return "Finish setup to start monitoring." }
+        let names = enabledProviders.filter { waitingForProviders.contains($0) }.map(\.title)
+        if names.isEmpty { return "Checking this Mac…" }
+        return "Checking \(names.formatted(.list(type: .and)))…"
+    }
+    var monitoringLabel: String {
+        if enabledProviders.isEmpty { return "Monitoring off" }
+        if readerError != nil || !sourceWarnings.isEmpty { return "Some updates paused" }
+        if let statusCheckMessage, statusCheckMessage != "Status checked · all available" { return statusCheckMessage }
+        if !enabledProviders.contains(where: { providerHealth[$0]?.canObserve == true }) { return "No local history yet · Checking automatically" }
+        return "Watching this Mac · Updates automatically"
+    }
+    var scanScope: String {
+        discoveryDays == 14 ? "Last 14 days on this Mac" : "Older conversations on this Mac"
+    }
+    func integrationStatus(_ provider: ProviderID) -> String {
+        guard enabledProviders.contains(provider) else { return "Off" }
+        if waitingForProviders.contains(provider) { return "Checking…" }
+        guard let health = providerHealth[provider] else { return readerError == nil ? "Waiting to start" : "Unavailable" }
+        guard health.status == .connected else { return health.message }
+        let count = cards.filter { $0.provider == provider.rawValue && $0.sourceMissing != true }.count
+        return count == 0 ? "No conversations found" : "\(count) local conversation\(count == 1 ? "" : "s")"
+    }
     var sourceWarnings: [String] {
-        ProviderID.allCases.compactMap { provider in
+        enabledProviders.compactMap { provider in
             if let health = providerHealth[provider], ![.connected, .disabled, .notInstalled, .noSessions].contains(health.status) {
                 return "\(provider.title) updates paused · \(health.issue ?? health.message)"
             }
@@ -230,28 +261,34 @@ import KanbananaServices
     }
 
     func startReader(days: Int? = nil) {
-        guard monitoringEnabled, storageWritable, !isStopped else { return }
+        guard monitoringEnabled, storageWritable, !needsOnboarding, !isStopped else { return }
         if let days { discoveryDays = days }
-        scanning = true
+        waitingForProviders = Set(enabledProviders)
+        scanning = !waitingForProviders.isEmpty
+        statusCheckMessage = nil
         readerError = nil
-        waitingForProviders = Set(ProviderID.allCases)
         do {
             let tracked = Set(cards.map(\.id)).union(saved.dispositions.keys)
             let config = try ReaderConfiguration.installed(days: discoveryDays, trackedIDs: Array(tracked), privacy: privacy)
             monitor.start(config) { [weak self] in self?.apply($0) }
         } catch {
             readerError = error.localizedDescription
+            waitingForProviders = []
             scanning = false
         }
     }
     func retryStatus() {
-        statusCheckMessage = "Checking status…"
         startReader()
     }
     func apply(_ snapshot: ProviderSnapshot) {
         guard !isLoading, !isStopped else { return }
         if providerHealth[snapshot.provider] != snapshot.health { providerHealth[snapshot.provider] = snapshot.health }
-        waitingForProviders.remove(snapshot.provider)
+        // Workers stream changed cards, then send a final empty inventory frame.
+        // A partial or failed inventory must also end its progress indicator.
+        if waitingForProviders.contains(snapshot.provider),
+           snapshot.completeHistory || snapshot.inventoryComplete || snapshot.cards.isEmpty || !snapshot.health.canObserve {
+            waitingForProviders.remove(snapshot.provider)
+        }
         if scanning != !waitingForProviders.isEmpty { scanning = !waitingForProviders.isEmpty }
         if readerError != nil { readerError = nil }
         if updatedAt == nil || Int(updatedAt!.timeIntervalSince1970 / 60) != Int(snapshot.scannedAt / 60) {
