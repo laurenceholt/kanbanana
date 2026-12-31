@@ -20,7 +20,7 @@ The source repository is public. The **0.4.13 (build 18)** candidate is being pr
 - [x] Make ChatGPT monitoring explicitly opt-in and test upgrade behavior.
 - [x] Pass local Swift/Python tests and secret scanning on the final candidate (125 Swift / 73 Python, December 31).
 - [ ] Pass GitHub CI for the candidate commit on macOS 15 and 26.
-- [ ] Sign and notarize the exact ZIP and DMG; validate stapled tickets, Gatekeeper and SHA-256 checksums.
+- [x] Sign and notarize the app and APFS disk image. Validate tickets, Gatekeeper, SHA-256 checksums and the copied app.
 - [ ] Put the artifacts and release notes in an **unpublished draft** for owner-only testing.
 
 ## MacBook Air acceptance

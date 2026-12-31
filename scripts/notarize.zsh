@@ -25,12 +25,29 @@ ditto -c -k --keepParent "$release_stage/kanbanana.app" "$release_stage/$archive
 mkdir "$release_stage/image"
 ditto --norsrc --noextattr "$release_stage/kanbanana.app" "$release_stage/image/kanbanana.app"
 ln -s /Applications "$release_stage/image/Applications"
-hdiutil create -volname kanbanana -srcfolder "$release_stage/image" -format UDZO -fs HFS+ "$release_stage/$image_name"
+# HFS+ images can add FinderInfo to embedded files and invalidate strict
+# signature verification on the copy installed from the mounted volume.
+hdiutil create -volname kanbanana -srcfolder "$release_stage/image" -format UDZO -fs APFS "$release_stage/$image_name"
 codesign --sign "$KANBAN_SIGN_IDENTITY" --timestamp "$release_stage/$image_name"
 xcrun notarytool submit "$release_stage/$image_name" --keychain-profile "$KANBAN_NOTARY_PROFILE" --wait
 xcrun stapler staple "$release_stage/$image_name"
 xcrun stapler validate "$release_stage/$image_name"
 spctl --assess --type open --context context:primary-signature --verbose "$release_stage/$image_name"
+
+# Verify what a user will actually copy out of the image. Keep the detach
+# guard inside this subshell so it runs before cleanup of the staging folder.
+(
+    mount_dir="$release_stage/mounted"
+    mkdir "$mount_dir"
+    hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount_dir" "$release_stage/$image_name"
+    trap 'hdiutil detach "$mount_dir"' EXIT
+    [[ $(readlink "$mount_dir/Applications") == /Applications ]] || exit 1
+    ditto "$mount_dir/kanbanana.app" "$release_stage/copied.app"
+    codesign --verify --deep --strict "$release_stage/copied.app"
+    xcrun stapler validate "$release_stage/copied.app"
+    spctl --assess --type execute --verbose "$release_stage/copied.app"
+    diff -qr "$release_stage/kanbanana.app/Contents" "$release_stage/copied.app/Contents"
+)
 
 # Publish output only after both formats pass Apple's checks.
 cp "$release_stage/$archive_name" "$release_stage/$image_name" dist/

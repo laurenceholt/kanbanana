@@ -4,7 +4,14 @@ Compatibility is based on dated observations and tests, not an official integrat
 
 ## 0.4.13 beta 1 — 31 December 2026
 
-Build 18 packages the Studio changes for MacBook Air testing. Local checks passed for all 125 Swift tests with warnings treated as errors and 73 Python tests using the bundled runtime. These cover OpenCode monitoring and navigation, optional provider settings, card reminder persistence and collapsed layouts. Separate Mac installation and live navigation checks remain pending.
+Build 18 packages the Studio changes for MacBook Air testing. Local checks passed for all 125 Swift tests with warnings treated as errors and 73 Python tests using the bundled runtime. These cover OpenCode monitoring and navigation, optional provider settings, card reminder persistence and collapsed layouts. An isolated empty home produced zero cards for all four integrations. Apple accepted the app and the APFS disk image. The ZIP, mounted app and a fresh copy from the image passed strict code signature, stapling and Gatekeeper checks with identical app contents. The earlier HFS+ image introduced Finder metadata on embedded files and was discarded. Separate Mac installation and live navigation checks remain pending.
+
+SHA-256 for the candidate artifacts
+
+```text
+91be594e38562b8de9cb00a9b06a46eb3c7568a9edbaf75085f822ce35c15f08  kanbanana-0.4.13-arm64.zip
+904ad9066982673bda6b9304c79e2a4062c748d24543df98952ac3f3808cecde  kanbanana-0.4.13-arm64.dmg
+```
 
 ## OpenCode 2
 
