@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.4.15-beta.1 (release candidate)
+## [0.4.15-beta.1](https://github.com/laurenceholt/kanbanana/releases/tag/v0.4.15-beta.1)
 
-App version 0.4.15, build 20.
+First downloadable public beta. App version 0.4.15, build 20, for Apple Silicon on macOS 14 or later.
 
 - To do collects cards with open reminders across all statuses, including Dealt with. Open it with the checklist in Focus or on the full board.
 - Existing To do notes become checkable reminders. Blank entries get an editable “Follow up” reminder. The upgrade backs up your board before conversion.

@@ -6,6 +6,10 @@ A small window for keeping up with your Claude Code, Codex and OpenCode conversa
 
 [Watch the one-minute overview](media/kanbanana-demo.mp4). The video and screenshots use fictional conversations. Your first board may be empty, and that's okay.
 
+## Install on your Mac
+
+On an Apple Silicon Mac running macOS 14 or later, [download the disk image](https://github.com/laurenceholt/kanbanana/releases/download/v0.4.15-beta.1/kanbanana-0.4.15-arm64.dmg). Quit any running copy, open the disk image and drag **kanbanana** to **Applications**. Eject the image and launch the app from Applications. [Release notes and checksums](https://github.com/laurenceholt/kanbanana/releases/tag/v0.4.15-beta.1)
+
 ## Your first conversation
 
 **Use kanbanana on the Mac where your conversations are stored.** If all your work runs on a Mac Studio, installing kanbanana on your MacBook Air won't bring that work across. There is no cross-Mac board sync or cloud-history connection. An API key is unrelated to discovery.

@@ -4,7 +4,7 @@ Compatibility is based on dated observations and tests, not an official integrat
 
 ## 0.4.15 beta 1
 
-Build 20 unifies To do and reminders. Local tests cover migration of an existing board and restore from backup, blank notes, multiple reminders, missing histories, manual parking and preserving status when a reminder is completed. The tester reported a successful MacBook Air checklist on build 19. The new workflow still needs an upgrade check on the Air.
+Build 20 unifies To do and reminders. Local tests cover migration of an existing board and restore from backup, blank notes, multiple reminders, missing histories, manual parking and preserving status when a reminder is completed. The tester reported a successful MacBook Air checklist on build 19. The tester also confirmed the upgrade and reminder check on the Air for build 20. All 127 Swift and 73 Python tests passed locally. [Both macOS 15 and 26 checks passed](https://github.com/laurenceholt/kanbanana/actions/runs/53077520058).
 
 ## 0.4.14 beta 1
 

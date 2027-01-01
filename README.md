@@ -8,13 +8,15 @@ Several conversations running in Claude Code, Codex and OpenCode. A few have fin
 
 kanbanana puts those conversations on one board. See what needs you, read a short reminder, and jump back into the right app. It lives in your menu bar, with a narrow **Focus** window that fits beside your work.
 
+**[Download kanbanana for Mac (.dmg)](https://github.com/laurenceholt/kanbanana/releases/download/v0.4.15-beta.1/kanbanana-0.4.15-arm64.dmg)** · Apple Silicon · macOS 14 or later
+
+Free, open-source beta 0.4.15. Signed and notarized. [Installation](#get-started) · [Release notes, ZIP and checksums](https://github.com/laurenceholt/kanbanana/releases/tag/v0.4.15-beta.1)
+
 [Watch the 58-second walkthrough](docs/media/kanbanana-demo.mp4) · [User guide](docs/USER-GUIDE.md) · [Build it locally](#build-from-source) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](PRIVACY.md)
 
 <img src="docs/focus-beta.png" width="300" alt="Focus mode showing fictional Pocket weather, Trail guide and Launch notes conversations with short agent reports">
 
 *Screenshots and demo use fictional conversations.*
-
-**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.15** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
 
 ## A small place to pick up the thread
 
@@ -27,6 +29,10 @@ kanbanana puts those conversations on one board. See what needs you, read a shor
 kanbanana monitors and organizes existing conversations. Start work, reply and review the actual output in Claude, Codex or OpenCode. Clicking a card opens its native conversation; ChatGPT cards open the conversation on chatgpt.com.
 
 ## Get started
+
+1. [Download the disk image](https://github.com/laurenceholt/kanbanana/releases/download/v0.4.15-beta.1/kanbanana-0.4.15-arm64.dmg) and open it. Quit any running copy of kanbanana first.
+2. Drag **kanbanana** into **Applications**. Choose **Replace** if you’re upgrading.
+3. Eject the disk image, then open **kanbanana** from Applications. [Choose your apps and see your first cards](#first-launch).
 
 Use kanbanana on the Mac where your Claude Code, Codex or OpenCode conversations are stored. It does not sync work from another Mac or read cloud-only histories. An empty first board is possible: the [getting-started guide](docs/USER-GUIDE.md#your-first-conversation) explains how to find your first conversation. No API key is needed for discovery or local excerpts.
 
@@ -139,4 +145,4 @@ Demo mode uses fictional data, temporary storage/preferences and disabled monito
 
 [Contributing](CONTRIBUTING.md) · [Release checklist](docs/RELEASING.md) · [Launch checklist](docs/LAUNCH.md) · [Changelog](CHANGELOG.md) · [Security reports](SECURITY.md)
 
-Independently developed; not affiliated with Anthropic or OpenAI. Source code and the generated banana mark are MIT licensed. Artwork and bundled runtime components retain their [separate licenses](THIRD_PARTY_NOTICES.md).
+Independently developed; not affiliated with Anthropic or OpenAI. Source code and the generated banana mark use the [MIT license](LICENSE). Artwork and bundled runtime components retain their [separate licenses](THIRD_PARTY_NOTICES.md).

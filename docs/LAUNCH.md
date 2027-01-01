@@ -1,6 +1,6 @@
-# Public launch checklist
+# Public launch
 
-The source repository is public. Build 19 passed its MacBook Air checklist. **0.4.15 (build 20)** updates To do and needs a short upgrade and reminder check before publishing.
+[Download 0.4.15 beta 1](https://github.com/laurenceholt/kanbanana/releases/tag/v0.4.15-beta.1) · [Installation and first launch](../README.md#get-started) · [User guide](USER-GUIDE.md)
 
 ## Supported first downloadable beta
 
@@ -11,11 +11,13 @@ The source repository is public. Build 19 passed its MacBook Air checklist. **0.
 - Optional OpenAI summaries with explicit consent and your own API key.
 - ChatGPT monitoring remains an **off-by-default experiment**, outside the supported launch scope. No promise of complete cloud, remote, terminal-only or cross-Mac discovery. Intel builds are not provided.
 
-## Candidate preparation
+## MacBook Air acceptance (build 20)
 
-- Use the signed, notarized build 20 artifacts and verify GitHub checks on the exact candidate commit.
-- Keep the download in a draft until the Air upgrade check passes. Confirm the former notes appear in To do and completing the final reminder leaves the status unchanged.
-- The [58-second demo](DEMO.md) shows the new reminder workflow from 0:22 to 0:47.
+The tester confirmed the upgrade and reminder workflow after the full build 19 checklist. Adding a reminder leaves the card in its current status. Dealt with cards remain in To do until their last reminder is checked.
+
+- [Tested source](https://github.com/laurenceholt/kanbanana/commit/f9538bf2b09123d8449827a592beb2274f91b2a9) passed [both GitHub checks](https://github.com/laurenceholt/kanbanana/actions/runs/53077520058).
+- Signed and notarized disk image `kanbanana-0.4.15-arm64.dmg` has SHA-256 `a7cd193f3f7ff0a49fb85be6dc48a1cb6f74dc36acbce755785e198ee3e738c5`.
+- The [58-second demo](DEMO.md) shows the reminder workflow from 0:22 to 0:47.
 
 ## Previous MacBook Air acceptance (build 19)
 
@@ -30,21 +32,3 @@ The tester reported that the [Air checklist](DOWNLOAD-TEST.md) passed for build 
 - [x] Verify Focus/Projects, move/resize, card reminders, project and To do notes, restart, and sleep/wake recovery.
 
 Optional checks in the guide include summaries, provider combinations and OpenCode 2. Keep any diagnostics and conversation data private.
-
-## Publish only after acceptance
-
-1. Merge the tested candidate source and create a release tag at the exact tested source commit. Never move an existing tag.
-2. Publish the prepared GitHub prerelease with the tested DMG, ZIP, checksums and limitations.
-3. Replace README source-only wording with working download and installation links.
-4. Check the repository, download and help links while signed out.
-5. Review the 58-second demo for accuracy; retain its fictional data and desktop-only scope. Refresh images or video only if they misrepresent the candidate.
-6. Review the final X post and media with Laurence, then publish only on his instruction.
-
-## Draft X copy for the downloadable beta
-
-> I made kanbanana to keep up with Claude Code, Codex and OpenCode. It shows what's running, what came back, and what needs me. A little Mac window with projects and reminders.
->
-> Open source. Free macOS beta for Apple Silicon.
-> https://github.com/laurenceholt/kanbanana
-
-This remains draft copy. It is not a posted announcement. Do not promise every chat, ChatGPT support, or terminal-only coverage. Collect sanitized diagnostics and reproducible issues after launch.
