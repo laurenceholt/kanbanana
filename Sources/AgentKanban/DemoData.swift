@@ -27,8 +27,8 @@ enum DemoData {
             ("Check forecast tests", "claude", "Check the forecast tests for missing-data cases.", .dealtWith, weather.id),
             ("Polish release notes", "codex", "Make the release notes shorter and clearer.", .ready, writing.id),
             ("Check station access", "codex", "Check step-free access at each station.", .dealtWith, trails.id),
-            ("Package the preview", "codex", "Package the forecast preview for a friend to try.", .todo, weather.id),
-            ("Plan a Sunday walk", "claude", "Prepare a short route with a good lunch stop.", .todo, trails.id)
+            ("Package the preview", "codex", "Package the forecast preview for a friend to try.", .dealtWith, weather.id),
+            ("Plan a Sunday walk", "claude", "Prepare a short route with a good lunch stop.", .dealtWith, trails.id)
         ]
         if ["stacks", "focus"].contains(mode) {
             samples += [
@@ -62,7 +62,7 @@ enum DemoData {
                            "Check train times": "Checked the return trains. River Loop has departures every 30 minutes.",
                            "Fix drag targets": "Needs your permission to run the keyboard interaction tests."]
             let report = reports[s.0] ?? ""
-            let card = Conversation(id: "demo-\(index)", provider: s.1, nativeID: "demo", title: s.0, folder: "", updated: now, requests: requests, state: s.3 == .dealtWith || s.3 == .todo ? .ready : s.3, reason: s.3 == .needsMe ? "Permission needed" : "", response: report, eventID: "event", eventTime: now, url: "")
+            let card = Conversation(id: "demo-\(index)", provider: s.1, nativeID: "demo", title: s.0, folder: "", updated: now, requests: requests, state: s.3 == .dealtWith ? .ready : s.3, reason: s.3 == .needsMe ? "Permission needed" : "", response: report, eventID: "event", eventTime: now, url: "")
             state.cards.append(card)
             var d = Disposition(); d.projectID = s.4
             if s.0 == "Compare walking routes" {
@@ -71,9 +71,11 @@ enum DemoData {
             if mode == "parking" { d.parked = true }
             if priority, [1, 2, 5, 6, 7, 10].contains(index) { d.priority = true }
             if s.3 == .dealtWith { d.acknowledgedRevision = card.revision }
-            if s.3 == .todo {
-                d.manualColumn = .todo; d.manualRevision = card.revision; d.todoRequestID = r.id
-                if s.4 == weather.id { d.todoNote = "Ask a friend to try the preview without instructions." }
+            if s.0 == "Package the preview" {
+                d.reminders = [CardReminder(text: "Ask a friend to try the preview")]
+            }
+            if s.0 == "Test compact layouts" {
+                d.reminders = [CardReminder(text: "Try the small screen layout")]
             }
             state.dispositions[card.id] = d
             for request in requests {

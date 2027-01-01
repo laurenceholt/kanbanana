@@ -20,7 +20,7 @@ func fixtureFrame() throws -> Data {
     let loaded = try await repository.load()
     var state = BoardReconciler.apply(snapshot, to: loaded.state)
     state.projects[0].note = "Our next milestone"
-    state.apply(.todoNote("claude:fixture", "Check touch input"), now: 200)
+    state.apply(.saveReminder("claude:fixture", CardReminder(text: "Check touch input")), now: 200)
     try await repository.save(state, epoch: loaded.epoch, revision: 1)
     let restarted = try await FileBoardRepository(root: root).load()
     #expect(restarted.state == state)
@@ -62,7 +62,10 @@ func fixtureFrame() throws -> Data {
     let recovered = try await FileBoardRepository(root: root).load()
     #expect(recovered.warning != nil)
     #expect(recovered.state.projects == state.projects)
-    #expect(recovered.state.dispositions == state.dispositions)
+    let recoveredNotes = recovered.state.dispositions["claude:fixture"]
+    #expect(recoveredNotes?.reminders?.first?.text == "Keep this reminder")
+    #expect(recoveredNotes?.projectID == "p" && recoveredNotes?.priority == true)
+    #expect(recoveredNotes?.assignmentLocked == true && recoveredNotes?.todoNote == nil)
     #expect(recovered.state.cards.isEmpty)
     #expect(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Recovery").path).count == 1)
 }
@@ -121,4 +124,32 @@ func fixtureFrame() throws -> Data {
     #expect(loaded.warning != nil)
     #expect(!loaded.state.aiEnabled)
     await #expect(throws: (any Error).self) { try await repository.reserveSummary(limit: 100, day: "2026-09-15") }
+}
+
+@Test func legacyTodoMigrationBacksUpAndSurvivesCompletionAndRestore() async throws {
+    let root = try temporaryRoot(); defer { try? FileManager.default.removeItem(at: root) }
+    let repository = FileBoardRepository(root: root)
+    let loaded = try await repository.load()
+    let frame = try JSONDecoder().decode(ReaderFrame.self, from: fixtureFrame()).snapshot(expected: .claude)
+    var old = BoardReconciler.apply(frame, to: loaded.state)
+    let id = old.cards[0].id
+    old.dispositions[id] = Disposition(manualColumn: .todo, todoNote: "Test install")
+    try await repository.save(old, epoch: loaded.epoch, revision: 1)
+    let upgraded = FileBoardRepository(root: root)
+    let first = try await upgraded.load()
+    let task = try #require(first.state.dispositions[id]?.reminders?.first)
+    #expect(task.text == "Test install")
+    let backups = try FileManager.default.contentsOfDirectory(at: root.appendingPathComponent("Backups"), includingPropertiesForKeys: nil)
+    let backup = try #require(try backups.first { try BoardArchive.decode(Data(contentsOf: $0)).dispositions[id]?.todoNote == "Test install" })
+    var state = first.state
+    state.apply(.completeReminder(id, task.id), now: 1000)
+    try await upgraded.save(state, epoch: first.epoch, revision: 1)
+    let restarted = FileBoardRepository(root: root)
+    let cleared = try await restarted.load()
+    #expect(cleared.state.dispositions[id]?.reminders == nil)
+    let restored = try await restarted.restore(from: backup)
+    #expect(restored.state.dispositions[id]?.reminders?.map(\.text) == ["Test install"])
+    #expect(restored.state.dispositions[id]?.manualColumn == nil)
+    let reopened = try await FileBoardRepository(root: root).load()
+    #expect(reopened.state.dispositions == restored.state.dispositions)
 }

@@ -41,7 +41,7 @@ struct ConversationCard: View, Equatable {
     var body: some View {
         let color = appearance.project(store.projectColor(project))
         let headingAccent = appearance.theme == .brutalist ? Color.white : color.accent
-        let foldsDetails = (displayedColumn == .dealtWith || displayedColumn == .todo) && !disposition.parked
+        let foldsDetails = displayedColumn == .dealtWith && !disposition.parked
         let collapsed = foldsDetails && !detailsExpanded
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 6) {
@@ -71,12 +71,9 @@ struct ConversationCard: View, Equatable {
                 if foldsDetails {
                     Button { withAnimation(.easeOut(duration: 0.14)) { detailsExpanded.toggle() } } label: {
                         Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).rotationEffect(.degrees(detailsExpanded ? 180 : 0)).frame(width: 18, height: 24).contentShape(Rectangle())
-                            .overlay(alignment: .bottomTrailing) {
-                                if disposition.todoNote != nil { Circle().fill(color.accent).frame(width: 3, height: 3).padding(2) }
-                            }
                     }.buttonStyle(.plain).foregroundStyle(headingAccent)
-                        .help("\(detailsExpanded ? "Collapse" : "Expand") \(card.title)" + (disposition.todoNote.map { "\nTo do: \($0)" } ?? ""))
-                        .accessibilityLabel("\(detailsExpanded ? "Collapse" : "Expand") \(displayedColumn == .todo ? "To do" : "dealt-with") card: \(card.title)")
+                        .help("\(detailsExpanded ? "Collapse" : "Expand") \(card.title)")
+                        .accessibilityLabel("\(detailsExpanded ? "Collapse" : "Expand") dealt-with card: \(card.title)")
                         .accessibilityValue(detailsExpanded ? "Expanded" : "Collapsed")
                 }
             }.padding(.horizontal, compact ? 8 : 10)
@@ -109,30 +106,6 @@ struct ConversationCard: View, Equatable {
                     }
                     if !collapsed {
                         reminderRows.padding(.top, 7)
-                        if displayedColumn == .todo || disposition.todoNote != nil {
-                            HStack(alignment: .top, spacing: 4) {
-                                Button { store.todoNoteCard = card } label: {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack(spacing: 4) {
-                                            Text("TO DO NOTE").tracking(0.6)
-                                            Spacer(minLength: 0)
-                                            Image(systemName: "pencil")
-                                        }.font(BoardStyle.label(8)).foregroundStyle(appearance.muted)
-                                        Text(disposition.todoNote ?? "Add a note for the next round…").font(appearance.font(11)).foregroundStyle(appearance.ink).lineLimit(4).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                                }.buttonStyle(.plain).help(disposition.todoNote ?? "Add an optional To do note")
-                                    .accessibilityLabel("Edit To do note for \(card.title)")
-                                if disposition.todoNote != nil {
-                                    Button {
-                                        withAnimation(.easeOut(duration: 0.14)) { store.setTodoNote(card.id, "") }
-                                    } label: {
-                                        Image(systemName: "trash").font(.system(size: 10)).frame(width: 22, height: 22).contentShape(Rectangle())
-                                    }.buttonStyle(.plain).foregroundStyle(appearance.muted)
-                                        .help("Delete To do note").accessibilityLabel("Delete To do note for \(card.title)")
-                                }
-                            }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                                .background(appearance.ink.opacity(0.035), in: RoundedRectangle(cornerRadius: 6)).padding(.top, 8)
-                        }
                         if displayedColumn == .needsMe || displayedColumn == .unknown || card.observationIssue != nil || card.sourceMissing == true {
                             HStack(spacing: 4) {
                                 Image(systemName: displayedColumn == .needsMe ? "exclamationmark.circle.fill" : "questionmark.circle")
@@ -240,10 +213,6 @@ struct ConversationCard: View, Equatable {
         Button("Request history", action: showHistory)
         Button("Add reminder…") { store.reminderEditor = ReminderEditor(card: card) }
         Divider()
-        if displayedColumn != .todo { Button("Move to To do") { store.mark(card, .todo) } }
-        if displayedColumn == .todo || disposition.todoNote != nil {
-            Button(disposition.todoNote == nil ? "Add To do note…" : "Edit To do note…") { store.todoNoteCard = card }
-        }
         Button("Mark dealt with") { store.mark(card, .dealtWith) }
         Button(disposition.parked ? "Restore to board" : "Move to parking lot") { store.park(card, !disposition.parked) }
         Menu("Move to project") { ForEach(projects) { p in Button(p.name) { store.assign(card, to: p.id) } } }

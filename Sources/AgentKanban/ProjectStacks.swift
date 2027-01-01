@@ -117,8 +117,8 @@ struct ProjectStackColumn<CardContent: View>: View {
                     }
                     if cards.isEmpty {
                         VStack(spacing: 6) {
-                            Image(systemName: column == .todo ? "square.dashed" : column == .dealtWith ? "checkmark" : "minus").font(.system(size: 16, weight: .ultraLight))
-                            Text(column == .todo ? "Drag a card here for another round." : column == .dealtWith ? "Clear it from your mind." : "All clear for now.").font(appearance.font(9)).multilineTextAlignment(.center)
+                            Image(systemName: column == .dealtWith ? "checkmark" : "minus").font(.system(size: 16, weight: .ultraLight))
+                            Text(column == .dealtWith ? "Clear it from your mind." : "All clear for now.").font(appearance.font(9)).multilineTextAlignment(.center)
                         }.foregroundStyle(appearance.muted.opacity(0.75)).frame(maxWidth: .infinity).padding(.vertical, 24)
                     }
                 }.frame(maxWidth: .infinity, alignment: .topLeading).padding(.top, 3).padding(.bottom, 10)

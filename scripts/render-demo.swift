@@ -19,7 +19,10 @@ import KanbananaServices
         }
         preferences.set(BoardLayout.focus.rawValue, forKey: "boardLayout")
         preferences.set(BoardTheme.night.rawValue, forKey: BoardTheme.preferenceKey)
-        let state = DemoData.state(mode: "focus", priority: false)
+        var state = DemoData.state(mode: "focus", priority: false)
+        let routes = state.cards.first { $0.title == "Compare walking routes" }!
+        // Start with an empty checklist so the viewer sees the first addition.
+        state.dispositions[routes.id]?.reminders = nil
         let store = await BoardStore.loaded(root: root, start: false, initialState: state,
             credentials: DemoCredentials(), summarize: { _, _, _ in throw DemoCredentials.Disabled() })
         DemoData.showHealth(in: store)
@@ -28,6 +31,7 @@ import KanbananaServices
             .environment(\.boardAppearance, style).environment(\.colorScheme, .dark))
         let window = DemoWindow(contentRect: NSRect(x: 0, y: 0, width: 390, height: 680),
             styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = host
         window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
         window.orderFrontRegardless()
@@ -40,27 +44,35 @@ import KanbananaServices
             for child in view.subviews { if let scroll = scrollView(child) { return scroll } }
             return nil
         }
-        func click(_ point: CGPoint) {
-            for type: NSEvent.EventType in [.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(with: type, location: CGPoint(x: point.x, y: host.bounds.height - point.y),
-                    modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-                window.sendEvent(event)
-            }
+        func mouse(_ type: NSEvent.EventType, _ point: CGPoint, in target: NSWindow) {
+            let location = CGPoint(x: point.x, y: target.contentView!.bounds.height - point.y)
+            let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: target.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            target.sendEvent(event)
         }
-        let captions: [(Double, Double, String)] = [
-            (0, 4, "Keep your agents\nin one small window."),
-            (4, 8, "Claude Code + Codex,\nin one place."),
-            (8, 12, "Running, needs you,\nor ready to check."),
-            (12, 16, "Scroll through\nwhat came back."),
-            (16, 20, "A short report\non each card."),
-            (20, 24, "Click to open\nthe conversation."),
-            (24, 28, "Star it to keep\nit at the top."),
-            (28, 32, "Checked it?\nMark it Dealt with."),
-            (32, 36, "Off your list—until\nyour next request."),
-            (36, 40, "Expand to see\nall your projects."),
-            (40, 46, "Separate conversations,\ngrouped by project."),
-            (46, 52, "Keep the goal\nin a project note.")
+        func click(_ point: CGPoint, in target: NSWindow) {
+            mouse(.leftMouseDown, point, in: target)
+            mouse(.leftMouseUp, point, in: target)
+        }
+        // Fixed anchors keep the notes readable while the pointer moves. Coordinates
+        // are in the original 390-point Focus viewport, even during the zoom out.
+        let captions: [(Double, Double, String, CGFloat, CGFloat)] = [
+            (0, 4, "Claude Code and Codex\nin one small window.", 55, 237),
+            (4, 8, "See what’s running\nand what needs you.", 92, 90),
+            (8, 12, "Scroll through the\nlatest replies.", 117, 364),
+            (12, 15, "Click a card to open\nthe conversation.", 80, 193),
+            (15, 18, "Star a card to keep\nit at the top.", 102, 189),
+            (18, 21.5, "Finished with it?\nMark it Dealt with.", 112, 248),
+            (21.5, 24.5, "Something to do later?\nClick the + on the card.", 94, 43),
+            (24.5, 29.5, "Leave yourself a\nquick reminder.", 100, 391),
+            (29.5, 33, "It’s right on the card.\nThe status stays put.", 48, 259),
+            (33, 37, "You can mark this\nround Dealt with…", 116, 282),
+            (37, 41, "…and still find it\nin To do.", 73, 39),
+            (41, 44.5, "All your reminders,\nwhatever the status.", 105, 230),
+            (44.5, 47.5, "Tick it off to clear\nit from To do.", 57, 226),
+            (47.5, 50.5, "Expand to see\nall your projects.", 130, 123),
+            (50.5, 54, "Each project has its\nown row and goal.", 129, 108)
         ]
         let manifest = captions.map { ["start": $0.0, "end": $0.1, "caption": $0.2] as [String: Any] }
         try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys])
@@ -86,37 +98,69 @@ import KanbananaServices
         let fps = 30
         let start = ContinuousClock.now
         var cachedView: CGImage?
-        var priorityChecked = false, dealtChecked = false, projectsChecked = false
-        var cursor = CGPoint(x: 150, y: 37)
-        let keyframes: [(Double, CGPoint)] = [
-            (0, CGPoint(x: 150, y: 37)), (3.7, CGPoint(x: 150, y: 37)),
-            (4.5, CGPoint(x: 30, y: 241)), (7.7, CGPoint(x: 30, y: 241)),
-            (8.5, CGPoint(x: 120, y: 66)), (9.4, CGPoint(x: 195, y: 66)),
-            (10.4, CGPoint(x: 270, y: 66)), (11.5, CGPoint(x: 350, y: 390)),
-            (19, CGPoint(x: 350, y: 390)), (21, CGPoint(x: 160, y: 168)),
-            (23.8, CGPoint(x: 160, y: 168)), (24.8, CGPoint(x: 343, y: 290)),
-            (25.5, CGPoint(x: 343, y: 290)), (26.4, CGPoint(x: 343, y: 139)),
-            (28.5, CGPoint(x: 343, y: 139)), (29.6, CGPoint(x: 342, y: 241)),
-            (31, CGPoint(x: 342, y: 241)), (33, CGPoint(x: 346, y: 66)),
-            (35.8, CGPoint(x: 346, y: 66)), (37.2, CGPoint(x: 366, y: 97)),
-            (39, CGPoint(x: 366, y: 97)), (41, CGPoint(x: 460, y: 140)),
-            (46, CGPoint(x: 460, y: 140)), (47, CGPoint(x: 240, y: 180)),
-            (52, CGPoint(x: 240, y: 180))
+        let reminder = "Check Sunday trains"
+        let clickTimes = [16.0, 19.5, 24.5, 29.0, 35.6, 39.0, 46.0, 49.0]
+        let keyframes: [(Double, CGFloat, CGFloat)] = [
+            (0, 32, 221), (1.7, 32, 221), (2.6, 31, 372), (3.5, 31, 372),
+            (4.5, 116, 46), (5.5, 116, 46), (6.1, 192, 46), (6.6, 192, 46),
+            (7.2, 268, 46), (7.7, 268, 46), (8.6, 335, 338), (11.5, 335, 338),
+            (12.5, 146, 146), (14.9, 146, 146), (15.8, 343, 269), (16.2, 343, 269),
+            (16.8, 343, 118), (18.3, 343, 118), (19.2, 342, 221), (20.7, 342, 221),
+            (22.7, 317, 118), (24.7, 317, 118),
+            (25.4, 93, 321), (27.4, 230, 321), (28.6, 291, 342), (29.3, 291, 342),
+            (30.4, 158, 213), (32.8, 158, 213), (34.5, 342, 252), (36.4, 342, 252),
+            (38.3, 44, 46), (40, 44, 46), (41.5, 170, 193), (43.7, 170, 193),
+            (45.4, 34, 192), (46.7, 34, 192), (48.5, 366, 77), (49, 366, 77),
+            (50.2, 368, 30), (51.4, 95, 73), (54, 95, 73)
         ]
         func smooth(_ x: Double) -> Double { let x = min(1, max(0, x)); return x * x * (3 - 2 * x) }
-        for frame in 0..<(52 * fps) {
+        func type(_ text: String, startingAt time: Double, frame: Int) throws {
+            let index = frame - Int(time * Double(fps))
+            guard index >= 0, index % 3 == 0, index / 3 < text.count else { return }
+            guard let field = window.attachedSheet?.firstResponder as? NSTextView else { throw FilmError.editor }
+            let letter = text[text.index(text.startIndex, offsetBy: index / 3)]
+            field.insertText(String(letter), replacementRange: NSRange(location: NSNotFound, length: 0))
+        }
+        func capture(_ view: NSView) throws -> CGImage {
+            view.layoutSubtreeIfNeeded()
+            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw FilmError.render }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            guard let image = rep.cgImage else { throw FilmError.render }
+            return image
+        }
+        // Native sheets live in a second window. Composite only the attached
+        // content, scaled to fit the phone frame. Map clicks back to sheet points.
+        func sheetRect(_ view: NSView) -> CGRect {
+            let w = min(370, view.bounds.width)
+            return CGRect(x: (390 - w) / 2, y: 256,
+                          width: w, height: view.bounds.height * w / view.bounds.width)
+        }
+        var focusEnd: CGImage?
+        var sheetImage: CGImage?
+        var sheetArea = CGRect.zero
+        for frame in 0..<Int(captions.last!.1 * Double(fps)) {
             let t = Double(frame) / Double(fps)
-            if frame == 25 * fps { click(CGPoint(x: 343, y: 290)); print("Clicked priority") }
-            if frame == 30 * fps { click(CGPoint(x: 342, y: 241)); print("Clicked Dealt with") }
-            if frame == 38 * fps { click(CGPoint(x: 366, y: 97)); print("Clicked Projects") }
-            if t >= 38 {
-                let progress = smooth((t - 38) / 1.2)
-                let width = 390 + 450 * progress
-                window.setContentSize(CGSize(width: width, height: width * 680 / 390))
-            } else if t >= 12 && t < 24 {
-                let down = smooth((t - 12) / 3)
-                let up = smooth((t - 18) / 3)
-                let travel = min(390, max(0, (focusScroll.documentView?.bounds.height ?? 0) - focusScroll.contentView.bounds.height))
+            func at(_ seconds: Double) -> Bool { frame == Int((seconds * Double(fps)).rounded()) }
+            let segment = zip(keyframes, keyframes.dropFirst()).first { t >= $0.0.0 && t <= $0.1.0 }!
+            let p = smooth((t - segment.0.0) / (segment.1.0 - segment.0.0))
+            let cursor = CGPoint(x: segment.0.1 + (segment.1.1 - segment.0.1) * p,
+                                 y: segment.0.2 + (segment.1.2 - segment.0.2) * p)
+            if at(29) {
+                guard let sheet = window.attachedSheet, let view = sheet.contentView else { throw FilmError.editor }
+                let area = sheetRect(view)
+                let scale = view.bounds.width / area.width
+                click(CGPoint(x: (cursor.x - area.minX) * scale, y: (cursor.y - area.minY) * scale), in: sheet)
+            } else if clickTimes.contains(where: at) { click(cursor, in: window) }
+            try type(reminder, startingAt: 25.4, frame: frame)
+            if at(49) {
+                // Projects has a 760 pt minimum. Resize once, then reveal the
+                // wider board from its right edge, as the native window does.
+                focusEnd = cachedView
+                window.setContentSize(CGSize(width: 840, height: 840 * 680.0 / 390))
+            } else if t >= 8 && t <= 12 {
+                let down = smooth((t - 8) / 1.6)
+                let up = smooth((t - 10.4) / 1.6)
+                let travel = min(290, max(0, (focusScroll.documentView?.bounds.height ?? 0) - focusScroll.contentView.bounds.height))
                 focusScroll.contentView.scroll(to: CGPoint(x: 0, y: travel * (down - up)))
                 focusScroll.reflectScrolledClipView(focusScroll.contentView)
             }
@@ -125,22 +169,17 @@ import KanbananaServices
             if ContinuousClock.now < deadline { try await Task.sleep(until: deadline, clock: .continuous) }
             else { try await Task.sleep(for: .milliseconds(1)) }
             host.layoutSubtreeIfNeeded()
-            if t > 26 && !priorityChecked {
-                guard store.focusCards(in: .ready).first?.id == notes.id else { throw FilmError.priority }
-                priorityChecked = true
-            }
-            if t > 31 && !dealtChecked {
-                guard store.column(notes) == .dealtWith && store.focusCards(in: .ready).count == 5 else { throw FilmError.dealt }
-                dealtChecked = true
-            }
-            if t > 40 && !projectsChecked {
-                guard preferences.string(forKey: "boardLayout") == BoardLayout.projects.rawValue else { throw FilmError.projects }
-                projectsChecked = true
-            }
-            let segment = zip(keyframes, keyframes.dropFirst()).first { t >= $0.0.0 && t <= $0.1.0 }!
-            let p = smooth((t - segment.0.0) / (segment.1.0 - segment.0.0))
-            cursor = CGPoint(x: segment.0.1.x + (segment.1.1.x - segment.0.1.x) * p,
-                             y: segment.0.1.y + (segment.1.1.y - segment.0.1.y) * p)
+            if at(17) && store.focusCards(in: .ready).first?.id != notes.id { throw FilmError.priority }
+            if at(21) && (store.column(notes) != .dealtWith || store.count(.ready) != 5) { throw FilmError.dealt }
+            if at(25.2) && store.reminderEditor?.cardID != routes.id { throw FilmError.editor }
+            if at(30) && (store.disposition(routes).reminders?.first?.text != reminder ||
+                          store.column(routes) != .ready || store.count(.ready) != 5 ||
+                          store.count(.todo) != 3) { throw FilmError.add }
+            if at(40) && (store.column(routes) != .dealtWith || store.count(.ready) != 4 ||
+                          store.focusCards(in: .todo).first?.id != routes.id) { throw FilmError.todo }
+            if at(47) && (store.disposition(routes).hasReminders || store.count(.todo) != 2 ||
+                          store.column(routes) != .dealtWith) { throw FilmError.tick }
+            if at(51) && preferences.string(forKey: "boardLayout") != BoardLayout.projects.rawValue { throw FilmError.projects }
             while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(2)) }
             var buffer: CVPixelBuffer?
             guard CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &buffer) == kCVReturnSuccess,
@@ -152,20 +191,50 @@ import KanbananaServices
             context.setFillColor(CGColor(gray: 0, alpha: 1)); context.fill(CGRect(x: 0, y: 0, width: 1080, height: 1920))
             // Reuse pixels during still holds; always refresh scrolling, real UI transitions and resizing.
             // The native view remains alive throughout; this avoids repeatedly rasterizing a tall board.
-            let moving = (12...21).contains(t) || (25...26).contains(t) || (30...31).contains(t) || (38...40).contains(t)
-            if cachedView == nil || moving || frame % fps == 0 {
-                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw FilmError.render }
-                host.cacheDisplay(in: host.bounds, to: rep)
-                cachedView = rep.cgImage
-            }
-            let scale = 1080 / host.bounds.width
-            let appHeight = host.bounds.height * scale
+            let moving = (8...12).contains(t) || (49...49.35).contains(t) ||
+                clickTimes.contains { t >= $0 && t <= $0 + 0.5 }
+            if cachedView == nil || moving || frame % fps == 0 { cachedView = try capture(host) }
+            let scale: CGFloat = 1080.0 / 390
+            let zoom = smooth((t - 49) / 1.2)
+            let boardScale = 1080 / (390 + (host.bounds.width - 390) * zoom)
+            let appHeight = host.bounds.height * boardScale
+            let appWidth = host.bounds.width * boardScale
             context.interpolationQuality = .high
-            context.draw(cachedView!, in: CGRect(x: 0, y: 1920 - appHeight, width: 1080, height: appHeight))
-            // Visible pointer and restrained click ring; coordinates match the actual dispatched events.
+            context.draw(cachedView!, in: CGRect(x: 1080 - appWidth, y: 1920 - appHeight, width: appWidth, height: appHeight))
+            if let focusEnd, t < 49.24 {
+                context.saveGState()
+                context.setAlpha(1 - smooth((t - 49) / 0.24))
+                context.draw(focusEnd, in: CGRect(x: 0, y: 1920 - 680 * scale, width: 1080, height: 680 * scale))
+                context.restoreGState()
+            }
+            let span = (24.5, 29.0)
+            if t >= span.0 && t < span.1 + 0.2 {
+                if t < span.1, let view = window.attachedSheet?.contentView {
+                    sheetArea = sheetRect(view)
+                    sheetImage = try capture(view)
+                }
+                if let sheetImage, t > span.0 {
+                    let fade = min(smooth((t - span.0) / 0.25), smooth((span.1 + 0.2 - t) / 0.2))
+                    let box = CGRect(x: sheetArea.minX * scale, y: 1920 - sheetArea.maxY * scale,
+                                     width: sheetArea.width * scale, height: sheetArea.height * scale)
+                    context.saveGState()
+                    context.setAlpha(fade)
+                    context.setFillColor(CGColor(gray: 0, alpha: 0.60))
+                    context.fill(CGRect(x: 0, y: 0, width: 1080, height: 1920))
+                    let outline = CGPath(roundedRect: box, cornerWidth: 34, cornerHeight: 34, transform: nil)
+                    context.addPath(outline)
+                    context.setStrokeColor(CGColor(gray: 0.48, alpha: 1))
+                    context.setLineWidth(4); context.strokePath()
+                    context.addPath(outline); context.clip()
+                    context.setFillColor(CGColor(gray: 0.16, alpha: 1)); context.fill(box)
+                    context.draw(sheetImage, in: box)
+                    context.restoreGState()
+                }
+            } else { sheetImage = nil }
+            // Visible pointer and restrained click ring at the actual input positions.
             context.saveGState()
             context.translateBy(x: cursor.x * scale, y: 1920 - cursor.y * scale)
-            let cursorScale = t < 38 ? 2.2 : 1.6
+            let cursorScale = 2.2 - zoom * 0.6
             context.scaleBy(x: cursorScale, y: -cursorScale)
             context.move(to: .zero); context.addLine(to: CGPoint(x: 0, y: 18))
             context.addLine(to: CGPoint(x: 5, y: 14)); context.addLine(to: CGPoint(x: 9, y: 23))
@@ -174,7 +243,7 @@ import KanbananaServices
             context.setFillColor(CGColor(gray: 1, alpha: 1)); context.setStrokeColor(CGColor(gray: 0, alpha: 1))
             context.setLineWidth(1); context.drawPath(using: .fillStroke)
             context.restoreGState()
-            for clickTime in [25.0, 30.0, 38.0] where t >= clickTime && t < clickTime + 0.45 {
+            for clickTime in clickTimes where t >= clickTime && t < clickTime + 0.45 {
                 let age = (t - clickTime) / 0.45
                 let r = 16 + age * 25
                 context.setStrokeColor(CGColor(red: 1, green: 0.88, blue: 0.24, alpha: 1 - age))
@@ -194,12 +263,9 @@ import KanbananaServices
             let textHeight = (cue.2 as NSString).boundingRect(with: NSSize(width: boxWidth - 48, height: 300),
                 options: .usesLineFragmentOrigin, attributes: attributes).height
             let boxHeight = ceil(textHeight) + 44
-            let pointer = CGPoint(x: cursor.x * scale, y: cursor.y * scale)
-            let centered = (8..<12).contains(t) || (20..<24).contains(t) || (40..<46).contains(t)
-            let right = t < 8 || t >= 46
-            let desiredX = centered ? pointer.x - boxWidth / 2 : right ? pointer.x + 44 : pointer.x - boxWidth - 44
-            let boxX = min(1080 - boxWidth - 24, max(24, desiredX))
-            let boxTop = min(1840 - boxHeight, pointer.y + 48)
+            let boxX = cue.3 * 1080 / 390
+            let boxTop = cue.4 * 1080 / 390
+            guard boxX + boxWidth < 1070, boxTop + boxHeight < 1850, boxHeight < 180 else { throw FilmError.caption }
             let box = NSRect(x: boxX, y: 1920 - boxTop - boxHeight, width: boxWidth, height: boxHeight)
             let opacity = min(smooth((t - cue.0) / 0.18), smooth((cue.1 - 0.12 - t) / 0.25))
             context.saveGState(); context.setAlpha(opacity)
@@ -216,7 +282,7 @@ import KanbananaServices
             ("Fictional sessions · desktop workflow" as NSString).draw(in: NSRect(x: 30, y: 5, width: 1020, height: 28), withAttributes: [
                 .font: NSFont.systemFont(ofSize: 20), .foregroundColor: NSColor(white: 0.55, alpha: 1), .paragraphStyle: footer])
             NSGraphicsContext.restoreGraphicsState()
-            if [1*fps, 5*fps, 10*fps, 15*fps, 22*fps, 25*fps, 27*fps, 30*fps, 34*fps, 37*fps, 40*fps, 49*fps].contains(frame) {
+            if frame % fps == 0 {
                 let image = NSBitmapImageRep(cgImage: context.makeImage()!)
                 try image.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent("check-\(Int(t)).png"))
                 print("Captured \(Int(t))s")
@@ -230,8 +296,8 @@ import KanbananaServices
         await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? FilmError.encode }
         await store.stop()
-        print("Verified real UI clicks: priority, Dealt with, Projects; recorded one continuous 52s view.")
+        print("Verified priority, Dealt with, reminder creation, To do membership and completion, and Projects.")
     }
-    enum FilmError: Error { case encode, render, priority, dealt, projects }
+    enum FilmError: Error { case encode, render, priority, dealt, todo, editor, add, tick, projects, caption }
 }
 private final class DemoWindow: NSWindow { override var canBecomeKey: Bool { true } }

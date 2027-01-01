@@ -72,11 +72,12 @@ func incompleteInventoriesNeverParkMissingCards(health: ProviderHealth.Status) {
 
 @Test func missingCardsRespectToDoAndManualRestoration() {
     var saved = SavedState(); let card = conversation(.codex); saved.cards = [card]
-    saved.apply(.mark(card.id, .todo), now: now)
-    saved.apply(.todoNote(card.id, "Next round"), now: now)
+    let task = CardReminder(text: "Next round")
+    saved.apply(.saveReminder(card.id, task), now: now)
     let reminder = BoardReconciler.apply(inventory(.codex), to: saved)
     #expect(reminder.dispositions == saved.dispositions)
-    #expect(Lifecycle.column(reminder.cards[0], reminder.dispositions[card.id]!) == .todo)
+    #expect(Lifecycle.column(reminder.cards[0], reminder.dispositions[card.id]!) == .unknown)
+    saved.apply(.completeReminder(card.id, task.id), now: now)
     saved.apply(.mark(card.id, .dealtWith), now: now)
     saved = BoardReconciler.apply(inventory(.codex), to: saved)
     #expect(saved.dispositions[card.id]?.parked == true)
@@ -85,7 +86,7 @@ func incompleteInventoriesNeverParkMissingCards(health: ProviderHealth.Status) {
     #expect(restored.dispositions[card.id]?.parked == false)
     let aged = BoardReconciler.apply(inventory(.codex, at: now + 7 * day), to: restored)
     #expect(aged.dispositions[card.id]?.parked == true)
-    #expect(aged.dispositions[card.id]?.todoNote == "Next round")
+    #expect(aged.dispositions[card.id]?.reminders == nil)
 }
 
 @Test func recentMissingConversationsWaitUntilSevenDaysOfInactivity() {

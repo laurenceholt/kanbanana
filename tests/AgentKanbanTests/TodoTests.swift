@@ -8,115 +8,115 @@ final class TodoTests: XCTestCase {
     private func card() -> Conversation {
         Conversation(id: "codex:todo", provider: "codex", nativeID: "todo", title: "Build installer", folder: "/example", updated: now, requests: [.init(id: "request-1", text: "Build it", time: now - 30)], state: .ready, reason: "", response: "", eventID: "delivered", eventTime: now, url: "codex://threads/todo")
     }
-    @MainActor func testManualReminderSurvivesPollingNewExecutionEventsAndSourceOutage() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = await BoardStore.loaded(root: root, start: false)
-        var c = card()
-        func apply(_ card: Conversation, healthy: Bool = true, time: Double? = nil) {
-            store.apply(.init(cards: [card], health: ["codex": healthy ? "Connected" : "Unavailable"], scannedAt: time ?? now))
-        }
-        apply(c)
-        XCTAssertEqual(store.count(.todo), 0)
-        store.mark(c, .todo)
-        XCTAssertEqual(store.todoNoteCard?.id, c.id)
-        store.todoNoteCard = nil
-        store.setTodoNote(c.id, "Check installation on a writer’s Mac")
-        for _ in 0..<5 { apply(c) }
-        XCTAssertEqual(store.column(try XCTUnwrap(store.cards.first)), .todo)
-        XCTAssertNil(store.todoNoteCard, "Background polls must never open the note editor")
 
-        c.eventID = "late-completion"; c.eventTime += 10; c.updated += 10
-        apply(c)
-        apply(c, healthy: false)
-        XCTAssertEqual(store.column(try XCTUnwrap(store.cards.first)), .todo)
-        apply(c, time: now + 9 * 86400)
-        XCTAssertFalse(store.disposition(c).parked, "Pending personal reminders must remain on the board")
-        XCTAssertEqual(store.column(c), .todo)
-        XCTAssertEqual(store.disposition(c).todoNote, "Check installation on a writer’s Mac")
-    }
-    @MainActor func testNewRequestReleasesReminderAndLateNoteSaveDoesNotMoveCardBack() async throws {
+    @MainActor func testChecklistIsOneCardPerConversationAcrossEveryStatus() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = await BoardStore.loaded(root: root, start: false)
-        let old = card()
-        store.apply(.init(cards: [old], health: ["codex": "Connected"], scannedAt: now))
-        store.mark(old, .todo)
-        var next = old
-        next.state = .running; next.eventID = "started"; next.eventTime += 60; next.updated += 60
-        next.requests.append(.init(id: "request-2", text: "Test the installer", time: now + 60))
-        store.apply(.init(cards: [next], health: ["codex": "Connected"], scannedAt: now + 60))
-        XCTAssertEqual(store.column(next), .running)
-        XCTAssertNil(store.disposition(next).manualColumn)
-        XCTAssertNil(store.disposition(next).todoRequestID)
-        store.setTodoNote(old.id, "Check installation on a writer’s Mac")
-        XCTAssertEqual(store.column(next), .running, "Saving a note from an already-open editor must not requeue the card")
-        next.state = .ready; next.eventID = "done"; next.eventTime += 10
-        store.apply(.init(cards: [next], health: ["codex": "Connected"], scannedAt: now + 70))
-        XCTAssertEqual(store.column(next), .ready)
-        XCTAssertNotNil(store.disposition(next).todoNote)
-        XCTAssertEqual(store.count(.todo), 0)
+        var state = SavedState()
+        for column in Column.board + [.unknown] {
+            var c = card()
+            c.id = column.rawValue
+            c.state = column == .dealtWith ? .ready : column
+            state.cards.append(c)
+            if column == .dealtWith { state.apply(.mark(c.id, .dealtWith), now: now) }
+        }
+        try await store.installFixture { $0 = state }
+        XCTAssertFalse(Column.board.contains(.todo))
+        XCTAssertEqual(Column.views.first, .todo)
+        let first = CardReminder(text: "Proofread")
+        let second = CardReminder(text: "Check layout")
+        for c in store.cards {
+            let original = store.column(c)
+            store.saveReminder(c.id, first)
+            store.saveReminder(c.id, second)
+            XCTAssertEqual(store.column(c), original)
+            XCTAssertEqual(store.count(original), 1)
+        }
+        store.boardList = .reminders
+        XCTAssertEqual(store.count(.todo), store.cards.count)
+        XCTAssertEqual(store.visible, store.focusCards(in: .todo))
+        let c = try XCTUnwrap(store.cards.first { $0.state == .running })
+        store.togglePriority(c.id)
+        XCTAssertEqual(store.visible.first?.id, c.id)
+        store.park(c, true)
+        XCTAssertEqual(store.focusCards(in: .todo).first?.id, c.id)
+        store.completeReminder(c.id, first.id)
+        XCTAssertEqual(store.count(.todo), 5)
+        store.completeReminder(c.id, second.id)
+        XCTAssertEqual(store.count(.todo), 4)
+        XCTAssertTrue(store.disposition(c).parked)
+        XCTAssertEqual(store.column(c), .running)
+        XCTAssertEqual(store.visible, store.focusCards(in: .todo))
+        store.search = "Proofread"
+        XCTAssertEqual(store.visible.count, 4)
+        store.search = "No match"
+        XCTAssertTrue(store.visible.isEmpty)
+        XCTAssertEqual(store.focusCards(in: .todo).count, 4)
+        await store.stop()
     }
-    @MainActor func testNotesAndManualPlacementReloadIndependentlyOfProjectGoal() async throws {
+
+    @MainActor func testReviewedCardStaysInChecklistUntilLastReminderIsChecked() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = await BoardStore.loaded(root: root, start: false)
-        let project = Project(name: "Math", note: "Ship the builder", colorIndex: 0, symbolIndex: 0)
         let c = card()
-        try await store.installFixture { state in state.projects = [project] }; try await store.installFixture { state in state.cards = [c] }
-        store.assign(c, to: project.id)
+        store.apply(.init(cards: [c], health: ["codex": "Connected"], scannedAt: now))
+        let task = CardReminder(text: "Review")
+        store.saveReminder(c.id, task)
+        XCTAssertEqual(store.count(.ready), 1)
         store.mark(c, .dealtWith)
+        XCTAssertEqual(store.count(.ready), 0)
+        XCTAssertEqual(store.count(.todo), 1)
+        store.completeReminder(c.id, task.id)
+        XCTAssertEqual(store.count(.todo), 0)
+        XCTAssertEqual(store.count(.dealtWith), 1)
+        XCTAssertEqual(store.emptyBoardState(focusColumn: .todo), .columnEmpty(.todo))
+        let current = store.saved
         store.mark(c, .todo)
-        XCTAssertNil(store.disposition(c).acknowledgedRevision)
-        store.setTodoNote(c.id, "  Try installation on a writer’s Mac\n")
-        store.search = "writer’s Mac"
-        XCTAssertEqual(store.visible.map(\.id), [c.id])
-        await store.persist()
-        let reloaded = await BoardStore.loaded(root: root, start: false)
-        let restored = try XCTUnwrap(reloaded.cards.first)
-        XCTAssertEqual(reloaded.column(restored), .todo, "Reconnecting at launch must not hide a manual reminder")
-        XCTAssertEqual(reloaded.disposition(restored).todoNote, "Try installation on a writer’s Mac")
-        XCTAssertEqual(reloaded.project(restored)?.note, "Ship the builder")
-        reloaded.setTodoNote(c.id, " \n")
-        XCTAssertNil(reloaded.disposition(restored).todoNote)
-        XCTAssertEqual(reloaded.column(restored), .todo, "A blank note is valid")
-        reloaded.park(restored, true)
-        XCTAssertTrue(reloaded.disposition(restored).parked)
-        reloaded.park(restored, false)
-        XCTAssertEqual(reloaded.column(restored), .todo)
-        reloaded.mark(restored, .dealtWith)
-        XCTAssertNotEqual(reloaded.column(restored), .todo)
+        XCTAssertFalse(store.moveToLane(c, projectID: store.saved.projects.first?.id, column: .todo))
+        XCTAssertEqual(current, store.saved)
+        await store.stop()
     }
-    func testOldBoardDecodesAndSourcesCannotAssignToDo() throws {
-        let legacy = Data(#"{"assignmentLocked":true,"parked":false,"parkedManually":false,"restoredAt":0,"manualColumn":"ready","manualRevision":"old"}"#.utf8)
-        let decoded = try JSONDecoder().decode(Disposition.self, from: legacy)
-        XCTAssertNil(decoded.todoNote)
-        XCTAssertNil(decoded.reminders)
-        XCTAssertNil(decoded.todoRequestID)
-        XCTAssertEqual(decoded.manualColumn, .ready)
-        var c = card(); c.state = .todo
-        XCTAssertEqual(Lifecycle.column(c, Disposition()), .unknown)
-        XCTAssertEqual(Column.board.first, .todo)
-        XCTAssertEqual(Column.board.count, 5)
-    }
-    @MainActor func testLaneDropOffersNoteOnceAndPreservesProjectGoals() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = await BoardStore.loaded(root: root, start: false)
-        let p = Project(name: "Math", note: "Ship the builder", colorIndex: 0, symbolIndex: 0), other = Project(name: "Writing", note: "Finish the article", colorIndex: 1, symbolIndex: 1)
+
+    func testLegacyConversionIsIdempotentAndPreservesOtherCuration() {
         let c = card()
-        try await store.installFixture { state in state.projects = [p, other] }; try await store.installFixture { state in state.cards = [c] }; store.assign(c, to: p.id)
-        XCTAssertTrue(store.moveToLane(c, projectID: other.id, column: .todo))
-        XCTAssertEqual(store.column(c), .todo)
-        XCTAssertEqual(store.disposition(c).projectID, other.id)
-        XCTAssertEqual(store.todoNoteCard?.id, c.id)
-        store.todoNoteCard = nil
-        store.setTodoNote(c.id, "Next pass")
-        let placed = store.saved
-        XCTAssertTrue(store.moveToLane(c, projectID: other.id, column: .todo))
-        XCTAssertEqual(store.saved, placed)
-        XCTAssertNil(store.todoNoteCard)
-        XCTAssertEqual(store.saved.projects, [p, other])
-        XCTAssertEqual(store.saved.cards, [c])
+        var state = SavedState()
+        state.cards = [c]
+        var old = Disposition(projectID: "p", assignmentLocked: true, manualColumn: .todo,
+                             manualRevision: c.revision, todoRequestID: "request-1", todoNote: "  Call Alex  ", priority: true)
+        let existing = CardReminder(text: "Keep this")
+        old.reminders = [existing]
+        state.dispositions[c.id] = old
+        state.dispositions["blank"] = Disposition(manualColumn: .todo, todoNote: " \n")
+        state.dispositions["parked"] = Disposition(parked: true, todoNote: "Saved after moving")
+        old.todoNote = existing.text
+        state.dispositions["same"] = old
+        XCTAssertTrue(state.migrateTodoNotes())
+        let migrated = state.dispositions[c.id]!
+        XCTAssertEqual(migrated.reminders?.map(\.text), ["Keep this", "Call Alex"])
+        XCTAssertEqual(migrated.reminders?.first, existing)
+        XCTAssertEqual(migrated.projectID, "p")
+        XCTAssertEqual(migrated.priority, true)
+        XCTAssertNil(migrated.manualColumn)
+        XCTAssertNil(migrated.manualRevision)
+        XCTAssertNil(migrated.todoRequestID)
+        XCTAssertNil(migrated.todoNote)
+        XCTAssertEqual(Lifecycle.column(c, migrated), .ready)
+        XCTAssertEqual(state.dispositions["blank"]?.reminders?.first?.text, "Follow up")
+        XCTAssertEqual(state.dispositions["parked"]?.reminders?.first?.text, "Saved after moving")
+        XCTAssertEqual(state.dispositions["parked"]?.parked, true)
+        XCTAssertEqual(state.dispositions["same"]?.reminders, [existing])
+        let before = state
+        XCTAssertFalse(state.migrateTodoNotes())
+        XCTAssertEqual(state, before)
+    }
+
+    func testOlderDispositionsDecodeWithoutSynthesizingWork() throws {
+        let old = Data(#"{"assignmentLocked":false,"parked":false,"parkedManually":false,"restoredAt":0}"#.utf8)
+        let decoded = try JSONDecoder().decode(Disposition.self, from: old)
+        XCTAssertFalse(decoded.hasReminders)
+        var c = card(); c.state = .todo
+        XCTAssertEqual(Lifecycle.column(c, decoded), .unknown)
     }
 }

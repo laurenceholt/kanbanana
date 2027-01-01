@@ -30,9 +30,9 @@ Cross-target types use package access. Core cannot import either outer target. T
 
 ## Observations are not user decisions
 
-A conversation has source evidence: provider identity, execution state, event identity/time and recent requests. A separate disposition holds project assignment, priority, To do reminder, acknowledgement and parking. A board column is a pure projection of both.
+A conversation has source evidence: provider identity, execution state, event identity/time and recent requests. A separate disposition holds project assignment, priority, card reminders, acknowledgement and parking. A board column is a pure projection of both.
 
-An agent cannot put a card in To do or Dealt with. A new request supersedes an old acknowledgement. A To do reminder follows its request rather than every later execution event. Provider outages preserve the last evidence and all curation, while showing that observation is unavailable. A successful read of a quiet log does not prove execution is still alive; parser activity limits remain separate from transport freshness.
+To do is a view across statuses. Membership depends only on an open reminder. A new request supersedes an old acknowledgement and leaves reminders intact. The repository backs up older boards before converting legacy To do notes into reminders. Restore applies the same conversion. Provider outages preserve the last evidence and all curation, while showing that observation is unavailable. A successful read of a quiet log does not prove execution is still alive; parser activity limits remain separate from transport freshness.
 
 ## Reader supervision and protocol
 

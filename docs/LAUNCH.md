@@ -1,6 +1,6 @@
 # Public launch checklist
 
-The source repository is public. The **0.4.14 (build 19)** candidate is being prepared as a private GitHub draft release, `v0.4.14-beta.1`. Do not publish it or announce a public download until the MacBook Air acceptance test passes.
+The source repository is public. Build 19 passed its MacBook Air checklist. **0.4.15 (build 20)** updates To do and needs a short upgrade and reminder check before publishing.
 
 ## Supported first downloadable beta
 
@@ -13,28 +13,23 @@ The source repository is public. The **0.4.14 (build 19)** candidate is being pr
 
 ## Candidate preparation
 
-- [x] Public source, architecture/contribution/privacy/security documentation and bundled asset/runtime licenses already exist.
-- [x] A fictional-data, phone-friendly demo and screenshots already exist.
-- [x] Developer ID and notarization setup previously verified; reuse existing credentials.
-- [x] Select current stability fixes and prepare 0.4.14/build 19 on `codex/release-0.4.14`.
-- [x] Make ChatGPT monitoring explicitly opt-in and test upgrade behavior.
-- [ ] Pass local Swift/Python tests and secret scanning on the final candidate.
-- [ ] Pass GitHub CI for the candidate commit on macOS 15 and 26.
-- [ ] Sign and notarize the app and APFS disk image. Validate tickets, Gatekeeper, SHA-256 checksums and the copied app.
-- [ ] Put the artifacts and release notes in an **unpublished draft** for owner-only testing.
+- Use the signed, notarized build 20 artifacts and verify GitHub checks on the exact candidate commit.
+- Keep the download in a draft until the Air upgrade check passes. Confirm the former notes appear in To do and completing the final reminder leaves the status unchanged.
+- The [58-second demo](DEMO.md) shows the new reminder workflow from 0:22 to 0:47.
 
-## MacBook Air acceptance
+## Previous MacBook Air acceptance (build 19)
 
-Use [DOWNLOAD-TEST.md](DOWNLOAD-TEST.md), one stage at a time. Prior Air installation proved the older download could launch; it did not test local agent discovery. An empty board with no local work is expected, not a failure.
+The tester reported that the [Air checklist](DOWNLOAD-TEST.md) passed for build 19. The exact macOS and provider versions and individual optional test results were not reported separately.
 
-- [ ] Download the candidate using the Air’s browser and install with normal Gatekeeper checks.
-- [ ] Open Settings with Command-comma and the gear. Verify the scan finishes, including when there are only parked cards.
-- [ ] Run a local test conversation on the Air, then verify discovery, delivery, exact navigation and a second round.
-- [ ] Verify Focus/Projects, move/resize, card reminders, project and To do notes, restart, and sleep/wake recovery.
-- [ ] Verify optional summaries and saved-key persistence if using that feature in the test.
-- [ ] Exercise Claude-only, Codex-only, and both enabled using Settings where the native apps are available; clearly record any untested combination.
-- [ ] If OpenCode 2 is available, check opt-in, one local run, its session link and request history.
-- [ ] Record the tested artifact/hash, app/macOS/provider versions and results. Keep private conversation data out of public reports.
+- Tested candidate commit [e42d3b3](https://github.com/laurenceholt/kanbanana/commit/e42d3b33b4d23d56c4cd1a6bd49954f10febbbfd) passed [both GitHub checks](https://github.com/laurenceholt/kanbanana/actions/runs/53056207850).
+- Candidate disk image `kanbanana-0.4.14-arm64.dmg` has SHA-256 `4ea911ad0882782a35cedaa5a4345375ca0ad0a4d6bab00b10a0c6af59160b47`.
+
+- [x] Download the candidate using the Air’s browser and install with normal Gatekeeper checks.
+- [x] Open Settings with Command-comma and the gear. Verify the scan finishes, including when there are only parked cards.
+- [x] Run a local test conversation on the Air, then verify discovery, delivery, exact navigation and a second round.
+- [x] Verify Focus/Projects, move/resize, card reminders, project and To do notes, restart, and sleep/wake recovery.
+
+Optional checks in the guide include summaries, provider combinations and OpenCode 2. Keep any diagnostics and conversation data private.
 
 ## Publish only after acceptance
 
@@ -42,7 +37,7 @@ Use [DOWNLOAD-TEST.md](DOWNLOAD-TEST.md), one stage at a time. Prior Air install
 2. Publish the prepared GitHub prerelease with the tested DMG, ZIP, checksums and limitations.
 3. Replace README source-only wording with working download and installation links.
 4. Check the repository, download and help links while signed out.
-5. Review the existing 56-second demo for accuracy; retain its fictional data and desktop-only scope. Refresh images or video only if they misrepresent the candidate.
+5. Review the 58-second demo for accuracy; retain its fictional data and desktop-only scope. Refresh images or video only if they misrepresent the candidate.
 6. Review the final X post and media with Laurence, then publish only on his instruction.
 
 ## Draft X copy for the downloadable beta

@@ -100,7 +100,7 @@ struct SettingsView: View {
             }
             Text("The saved key stays hidden. Leave this field empty to keep using it.").font(.caption).foregroundStyle(.secondary)
             Text("3 · Choose whether to enable summaries").font(.subheadline.bold())
-            Text("When enabled, selected request text and the latest agent report go directly to OpenAI. Project and To do notes stay on your Mac. Your key is stored in macOS Keychain. Saving it does not turn summaries on.").font(.caption).foregroundStyle(.secondary)
+            Text("When enabled, selected request text and the latest agent report go directly to OpenAI. Project goals and card reminders stay on your Mac. Your key is stored in macOS Keychain. Saving it does not turn summaries on.").font(.caption).foregroundStyle(.secondary)
             Toggle("Enable summaries", isOn: Binding(get: { store.saved.aiEnabled }, set: { store.setAIEnabled($0) }))
                 .disabled(store.savingKey || (!store.saved.aiEnabled && store.credentialStatus != .saved))
             if !store.saved.aiEnabled { Text("Summaries are off. Local excerpts still work.").font(.caption).foregroundStyle(.secondary) }

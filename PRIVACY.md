@@ -22,7 +22,7 @@ Board files use owner-only permissions, but are not independently encrypted. You
 
 Cloud summaries are off until you explicitly enable them in Settings. Saving a key does not enable processing. When enabled, each request or latest agent report selected for summarization is sent to `https://api.openai.com/v1/responses`, with a short summarization instruction, your selected model and your API key for authorization. This includes text pasted into requests or quoted in agent reports. Treat anything in the selected text as eligible to be sent.
 
-Project notes, card reminders, To do notes, source credentials and raw tool outputs are not part of the summary input. Human-facing questions from input tools are treated as agent reports; other tool arguments are not sent. Excluded projects and disabled providers are omitted from new summary work. Exclusion does not recall a request already sent or delete a cached summary.
+Project notes, card reminders, source credentials and raw tool outputs are not part of the summary input. Human-facing questions from input tools are treated as agent reports; other tool arguments are not sent. Excluded projects and disabled providers are omitted from new summary work. Exclusion does not recall a request already sent or delete a cached summary.
 
 The API request uses `store: false`. This does **not** promise zero retention: OpenAI's default abuse-monitoring retention can still apply. Consult [OpenAI's current data controls](https://platform.openai.com/docs/guides/your-data) and your account's terms. kanbanana cannot override that policy.
 

@@ -32,7 +32,7 @@ extension BoardStore {
     // A lane cell identifies both the project and status. Same-cell drops do
     // nothing; source-owned Running/Unknown states cannot be manufactured.
     @discardableResult func moveToLane(_ card: Conversation, projectID: String?, column destination: Column) -> Bool {
-        guard destination != .running && destination != .unknown,
+        guard destination != .running && destination != .unknown && destination != .todo,
               projectID == nil || saved.projects.contains(where: { $0.id == projectID }) else { return false }
         if let projectID, disposition(card).projectID != projectID { assign(card, to: projectID) }
         else if projectID == nil && project(card) != nil { return false }

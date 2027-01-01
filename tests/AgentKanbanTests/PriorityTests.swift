@@ -22,8 +22,7 @@ final class PriorityTests: XCTestCase {
             let c = card(state.rawValue, state: state)
             try await store.installFixture { state in state.cards.append(c) }
             var d = Disposition(projectID: project.id, assignmentLocked: true)
-            d.todoNote = "Next round"
-            if state == .todo { d.manualColumn = .todo; d.todoRequestID = c.requests.last?.id }
+            d.reminders = [CardReminder(text: "Next round")]
             if state == .dealtWith { d.acknowledgedRevision = c.revision }
             try await store.installFixture { state in state.dispositions[c.id] = d }
             let previous = store.column(c)
@@ -34,7 +33,7 @@ final class PriorityTests: XCTestCase {
             XCTAssertEqual(store.disposition(c), d, "Unstarring restores every disposition field")
         }
         XCTAssertEqual(store.saved.projects, [project])
-        XCTAssertNil(store.todoNoteCard, "Priority does not open a note editor or start work")
+        XCTAssertNil(store.reminderEditor, "Priority does not open a note editor or start work")
     }
 
     @MainActor func testPrioritySurvivesNewRequestsParkingAndRelaunch() async throws {

@@ -43,6 +43,7 @@ enum EmptyBoardState: Equatable {
         case .filtered: "No matching conversations"
         case .parkingEmpty: "Nothing parked here"
         case .allParked: "All conversations are in the parking lot"
+        case .columnEmpty(.todo): "No open reminders"
         case .columnEmpty(let column): "Nothing in \(column.title)"
         }
     }
@@ -55,6 +56,7 @@ enum EmptyBoardState: Equatable {
         case .filtered: "Clear the search and project filter to see the rest of your board."
         case .parkingEmpty: "Conversations you park will appear here, ready to restore."
         case .allParked: "Finished conversations move there after seven quiet days. Open the Parking lot and choose Restore to board to bring a card back."
+        case .columnEmpty(.todo): "Click + next to the star on any card to add a reminder. It will appear here until you tick it off."
         case .columnEmpty: "Your conversations may be in another status. Use the counts above to switch."
         }
     }
@@ -70,6 +72,7 @@ extension BoardStore {
             if !sourceWarnings.isEmpty || readerError != nil { return .connectionProblem }
             return .noLocalConversations
         }
+        if focusColumn == .todo || (focusColumn == nil && showingReminders) { return .columnEmpty(.todo) }
         if parkedCount == cards.count { return .allParked }
         return focusColumn.map(EmptyBoardState.columnEmpty) ?? .filtered
     }

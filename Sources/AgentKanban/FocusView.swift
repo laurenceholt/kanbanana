@@ -5,7 +5,7 @@ extension BoardStore {
     // Focus always shows the whole active board, even when the full board has
     // a project, search, or parking filter. Keep individual conversations flat.
     func focusCards(in column: Column) -> [Conversation] {
-        CardOrder.sorted(cards.filter { !disposition($0).parked && self.column($0) == column }, dispositions: saved.dispositions)
+        CardOrder.sorted(cards.filter { includes($0, in: column) }, dispositions: saved.dispositions)
     }
 }
 
@@ -25,7 +25,7 @@ struct FocusBoard<CardContent: View>: View {
     @State private var showConnectionDetails = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var columns: [Column] { Column.board + (store.count(.unknown) > 0 ? [.unknown] : []) }
+    private var columns: [Column] { Column.views + (store.count(.unknown) > 0 ? [.unknown] : []) }
     private var connectionMessage: String {
         ([store.error, store.readerError].compactMap { $0 } + store.sourceWarnings).joined(separator: "\n")
     }
@@ -75,7 +75,11 @@ struct FocusBoard<CardContent: View>: View {
                     if store.scanning && !store.focusCards(in: expanded).isEmpty {
                         ScanProgress(store: store)
                     }
-                    ForEach(store.focusCards(in: expanded)) { card in cardContent(card) }
+                    ForEach(store.focusCards(in: expanded)) { card in
+                        if expanded == .todo {
+                            ReminderListCard(store: store, card: card) { cardContent(card) }
+                        } else { cardContent(card) }
+                    }
                     if store.focusCards(in: expanded).isEmpty {
                         EmptyBoardView(store: store, focusColumn: expanded, openSettings: openSettings, openParking: {
                             changeLayout(.projects)
@@ -85,7 +89,7 @@ struct FocusBoard<CardContent: View>: View {
                     }
                 }.padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 10)
             }.frame(maxHeight: .infinity).id(expanded)
-                .cardDropTarget(enabled: expanded != .running && expanded != .unknown) { move($0, to: expanded) }
+                .cardDropTarget(enabled: expanded != .todo && expanded != .running && expanded != .unknown) { move($0, to: expanded) }
         }.padding(.bottom, 6)
             .onChange(of: columns) { _, next in
                 if !next.contains(expanded) { expanded = .ready }
@@ -113,8 +117,8 @@ struct FocusBoard<CardContent: View>: View {
         }.buttonStyle(.plain)
             .accessibilityLabel("\(column.title), \(store.count(column)) conversations")
             .accessibilityValue(open ? "Selected" : "Not selected")
-            .help("\(column.title) · \(store.count(column)). Click to show; drag a card here to move it.")
-            .cardDropTarget(enabled: column != .running && column != .unknown) { move($0, to: column) }
+            .help(column == .todo ? "To do · Cards with open reminders in any status" : "\(column.title) · \(store.count(column)). Click to show; drag a card here to move it.")
+            .cardDropTarget(enabled: column != .todo && column != .running && column != .unknown) { move($0, to: column) }
     }
 
     private func move(_ id: String, to column: Column) -> Bool {

@@ -89,7 +89,7 @@ import SwiftUI
     private func updateStatus() {
         let unknown = store.count(.unknown)
         let title = NSMutableAttributedString()
-        for col in Column.board + (unknown > 0 ? [.unknown] : []) {
+        for col in Column.views + (unknown > 0 ? [.unknown] : []) {
             if title.length > 0 { title.append(NSAttributedString(string: "\u{2009}")) }
             if let image = NSImage(systemSymbolName: col.symbol, accessibilityDescription: col.title)?.withSymbolConfiguration(.init(pointSize: 10, weight: .regular)) {
                 image.isTemplate = true
@@ -106,7 +106,7 @@ import SwiftUI
         }
         statusItem.button?.attributedTitle = title
         statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
-        statusItem.button?.toolTip = "kanbanana — " + Column.board.map { "\($0.title): \(store.count($0))" }.joined(separator: ", ") + (unknown > 0 ? "; \(unknown) unavailable" : "")
+        statusItem.button?.toolTip = "kanbanana — " + Column.views.map { "\($0.title): \(store.count($0))" }.joined(separator: ", ") + (unknown > 0 ? "; \(unknown) unavailable" : "")
     }
     @objc private func toggle() {
         if boardWindow.isVisible && boardWindow.isKeyWindow { boardWindow.performClose(nil) }

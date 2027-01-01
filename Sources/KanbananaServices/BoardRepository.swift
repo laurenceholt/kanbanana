@@ -191,13 +191,15 @@ package actor FileBoardRepository: BoardRepository {
             if let usage { try BoardArchive.write(BoardArchive.encode(usage), to: usageURL) }
         }
         state.summaryUsage = usage
-        previous = state
-        loaded = true
-        if migrate {
-            // Complete v1 archive is backed up before the installed document changes format.
-            try backup(state, force: true)
+        let original = state
+        let migratedNotes = state.migrateTodoNotes()
+        if writable && (migrate || migratedNotes) {
+            // Preserve the unmodified export before changing either format or curation.
+            try backup(original, force: true)
             try commit(state)
         }
+        previous = state
+        loaded = true
         return RepositorySnapshot(state: state, epoch: epoch, warning: warning)
     }
 
@@ -237,6 +239,7 @@ package actor FileBoardRepository: BoardRepository {
     package func restore(from source: URL) throws -> RepositorySnapshot {
         loadUsage()
         var state = try BoardArchive.decode(Data(contentsOf: source))
+        state.migrateTodoNotes()
         state.aiEnabled = false
         state.onboardingComplete = true
         // Restoring an export cannot reset this installation's spending ledger.

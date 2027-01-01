@@ -39,12 +39,12 @@ final class FocusTests: XCTestCase {
         store.mark(c, .dealtWith)
         XCTAssertTrue(store.focusCards(in: .ready).isEmpty)
         XCTAssertEqual(store.focusCards(in: .dealtWith).map(\.id), [c.id])
-        store.mark(c, .todo)
+        store.saveReminder(c.id, CardReminder(text: "Try next round"))
         XCTAssertEqual(store.focusCards(in: .todo).map(\.id), [c.id])
         c.requests.append(.init(id: "next", text: "Another round", time: 201))
         c.state = .running; c.updated = 201; c.eventTime = 201; c.eventID = "started"
         store.apply(.init(cards: [c], health: ["codex": "Connected"], scannedAt: 201))
-        XCTAssertTrue(store.focusCards(in: .todo).isEmpty)
+        XCTAssertEqual(store.focusCards(in: .todo).map(\.id), [c.id])
         XCTAssertEqual(store.focusCards(in: .running).map(\.id), [c.id])
         c.state = .ready; c.updated = 202; c.eventTime = 202; c.eventID = "delivered"
         store.apply(.init(cards: [c], health: ["codex": "Connected"], scannedAt: 202))
@@ -57,7 +57,6 @@ final class FocusTests: XCTestCase {
         let store = await BoardStore.loaded(root: root, start: false)
         let c = card("one"), other = card("two")
         store.apply(.init(cards: [c, other], health: ["codex": "Connected"], scannedAt: 100))
-        store.setTodoNote(c.id, "Next round")
         let first = CardReminder(text: "Call Alex")
         let second = CardReminder(text: "Check preview on iPad")
         store.saveReminder(c.id, first)
@@ -66,7 +65,7 @@ final class FocusTests: XCTestCase {
         XCTAssertEqual(store.disposition(c).reminders, [first, second])
         XCTAssertEqual(store.column(c), .ready)
         XCTAssertNil(store.disposition(other).reminders)
-        XCTAssertNil(store.todoNoteCard)
+        XCTAssertNil(store.reminderEditor)
         store.search = "ipad"
         XCTAssertEqual(store.visible.map(\.id), [c.id])
 
@@ -94,7 +93,7 @@ final class FocusTests: XCTestCase {
         loaded.completeReminder(next.id, first.id)
         XCTAssertNil(loaded.disposition(next).reminders)
         XCTAssertEqual(loaded.column(next), .running)
-        XCTAssertEqual(loaded.disposition(next).todoNote, "Next round")
+        XCTAssertEqual(loaded.count(.todo), 0)
         await loaded.persist()
         let reopened = await BoardStore.loaded(root: root, start: false)
         XCTAssertNil(reopened.disposition(next).reminders)

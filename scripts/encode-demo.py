@@ -12,6 +12,7 @@ captions = json.loads((frames / 'captions.json').read_text())
 walkthrough_duration = captions[-1]['end']
 ending_duration = 4
 duration = walkthrough_duration + ending_duration
+assert duration < 60, 'The complete film, including its URL ending, must stay under a minute.'
 music = output / 'electronica.m4a'
 # The beat-led replacement is longer than the film, so it needs no loop or musical splice.
 # Reject short tracks rather than silently leaving the URL ending without music.

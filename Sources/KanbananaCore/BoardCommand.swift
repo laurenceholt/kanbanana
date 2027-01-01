@@ -9,7 +9,6 @@ package enum BoardCommand: Sendable {
     case assign(String, String)
     case mark(String, Column)
     case park(String, Bool)
-    case todoNote(String, String)
     case saveReminder(String, CardReminder)
     case completeReminder(String, UUID)
     case togglePriority(String)
@@ -38,13 +37,11 @@ package extension SavedState {
             d.assignmentLocked = true
             dispositions[id] = d
         case .mark(let id, let column):
-            guard column != .running && column != .unknown, let card = cards.first(where: { $0.id == id }) else { return }
+            guard column != .running && column != .unknown && column != .todo, let card = cards.first(where: { $0.id == id }) else { return }
             var d = dispositions[id] ?? Disposition()
             d.acknowledgedRevision = column == .dealtWith ? card.revision : nil
             d.manualColumn = column == .dealtWith ? nil : column
             d.manualRevision = column == .dealtWith ? nil : card.revision
-            d.todoRequestID = column == .todo ? card.requests.last?.id ?? "" : nil
-            if column == .todo { d.parked = false; d.parkedManually = false }
             dispositions[id] = d
         case .park(let id, let parked):
             guard cards.contains(where: { $0.id == id }) else { return }
@@ -52,12 +49,6 @@ package extension SavedState {
             d.parked = parked
             d.parkedManually = parked
             if !parked { d.restoredAt = now }
-            dispositions[id] = d
-        case .todoNote(let id, let text):
-            guard cards.contains(where: { $0.id == id }) else { return }
-            let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            var d = dispositions[id] ?? Disposition()
-            d.todoNote = note.isEmpty ? nil : note
             dispositions[id] = d
         case .saveReminder(let id, var reminder):
             guard cards.contains(where: { $0.id == id }) else { return }

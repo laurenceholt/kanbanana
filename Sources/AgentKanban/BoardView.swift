@@ -56,7 +56,10 @@ struct BoardView: View {
         .foregroundStyle(appearance.ink)
         .tint(appearance.ink)
         .environment(\.colorScheme, appearance.scheme)
-        .onChange(of: layout) { _, next in layoutChanged(next) }
+        .onChange(of: layout) { _, next in
+            if store.showingReminders { store.boardList = .statuses }
+            layoutChanged(next)
+        }
         .onChange(of: appearance) { _, next in appearanceChanged(next) }
         .onAppear { appearanceChanged(appearance) }
         .disabled(store.isLoading)
@@ -67,19 +70,18 @@ struct BoardView: View {
         .sheet(item: $store.reminderEditor) { editor in
             ReminderEditorView(store: store, editor: editor).preferredColorScheme(appearance.scheme)
         }
-        .sheet(item: $store.todoNoteCard) { c in TodoNoteView(store: store, card: c).preferredColorScheme(appearance.scheme) }
         .environment(\.boardAppearance, appearance)
     }
     private var fullBoard: some View {
         VStack(spacing: 0) {
             header
             projectStrip
-            if store.parking {
+            if store.boardList != .statuses {
                 HStack {
-                    Label("Parking lot", systemImage: "archivebox").font(appearance.font(13, weight: .semibold))
-                    Text("Restore a card to bring it back to the board.").font(appearance.font(11))
+                    Label(store.showingReminders ? "To do" : "Parking lot", systemImage: store.showingReminders ? Column.todo.symbol : "archivebox").font(appearance.font(13, weight: .semibold))
+                    Text(store.showingReminders ? "Cards with open reminders, in any status." : "Restore a card to bring it back to the board.").font(appearance.font(11))
                     Spacer()
-                    Button("Back to board") { store.parking = false }.controlSize(.small)
+                    Button("Back to board") { store.boardList = .statuses }.controlSize(.small)
                 }.padding(.horizontal, 18).padding(.bottom, 8)
             }
             if store.scanning && !store.visible.isEmpty {
@@ -116,7 +118,7 @@ struct BoardView: View {
                         .padding(.vertical, 20)
                 }.frame(maxHeight: .infinity)
             } else {
-                if layout == .columns && store.visible.contains(where: { store.column($0) == .unknown }) && !store.parking {
+                if layout == .columns && store.visible.contains(where: { store.column($0) == .unknown }) && store.boardList == .statuses {
                     DisclosureGroup(isExpanded: $unavailableExpanded) {
                         ScrollView(.horizontal) {
                             HStack(alignment: .top, spacing: 8) {
@@ -127,10 +129,14 @@ struct BoardView: View {
                         Label("Status unavailable · \(store.visible.filter { store.column($0) == .unknown }.count)", systemImage: "questionmark.circle").font(appearance.font(11)).foregroundStyle(appearance.muted)
                     }.padding(.horizontal, 18).padding(.bottom, 10)
                 }
-                if store.parking {
+                if store.boardList != .statuses {
                     ScrollView {
                         ParkingGrid {
-                            ForEach(store.visible) { card in cardView(card) }
+                            ForEach(store.visible) { card in
+                                if store.showingReminders {
+                                    ReminderListCard(store: store, card: card) { cardView(card) }
+                                } else { cardView(card) }
+                            }
                         }.padding(16)
                     }
                 } else if layout == .projects {
@@ -177,6 +183,16 @@ struct BoardView: View {
                 }
             }.padding(.horizontal, 10).frame(width: 153, height: 28).background(appearance.paper, in: RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(appearance.line, lineWidth: 0.7)).foregroundStyle(appearance.muted)
+            Button { store.boardList = store.showingReminders ? .statuses : .reminders } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: Column.todo.symbol)
+                    Text("\(store.count(.todo))").font(BoardStyle.label(10))
+                }.foregroundStyle(store.showingReminders ? appearance.ink : appearance.muted)
+                    .padding(.horizontal, 8).frame(height: 28)
+                    .background(appearance.ink.opacity(store.showingReminders ? 0.16 : 0.045), in: RoundedRectangle(cornerRadius: 7))
+            }.buttonStyle(.plain).help("To do · Cards with open reminders")
+                .accessibilityLabel("To do, \(store.count(.todo)) cards")
+                .accessibilityValue(store.showingReminders ? "Selected" : "Not selected")
             Button { store.parking.toggle() } label: {
                 HStack(spacing: 6) { Image(systemName: "archivebox"); Text("\(store.parkedCount)").font(BoardStyle.label(10)) }
                     .foregroundStyle(store.parking ? ProjectColor.palette[4].accent : appearance.muted).padding(.horizontal, 10).frame(height: 28)
@@ -250,7 +266,10 @@ struct BoardView: View {
     private func cardView(_ card: Conversation, compact: Bool = false, opensProjectBoard: Bool = false) -> some View {
         ConversationCard(store: store, card: card, project: store.project(card), projects: store.saved.projects, disposition: store.disposition(card), displayedColumn: store.column(card), latestSummary: store.cardSummary(card), compact: compact, opensProjectBoard: opensProjectBoard, showProject: { id in
             store.selectProject(id)
-            if opensProjectBoard { store.parking = false; layout = .projects }
+            if opensProjectBoard {
+                store.parking = store.disposition(card).parked
+                layout = .projects
+            }
         }, showHistory: { detail = card }).equatable()
     }
     private var footer: some View {
@@ -268,7 +287,7 @@ struct BoardView: View {
                 }.help("\(source.title): \(shown) shown, \(captured) captured, including parked conversations. \(store.health[provider] ?? "Connecting")")
                     .accessibilityElement(children: .ignore).accessibilityLabel("\(source.title): \(shown) shown, \(captured) captured")
             }
-            Text("\(store.visible.count) OF \(store.parking ? store.parkedCount : store.cards.count - store.parkedCount) \(store.parking ? "PARKED" : "SHOWN")").font(BoardStyle.label(8)).tracking(0.7).padding(.leading, 3)
+            Text("\(store.visible.count) OF \(store.listCount) \(store.parking ? "PARKED" : "SHOWN")").font(BoardStyle.label(8)).tracking(0.7).padding(.leading, 3)
             if store.selectedProject != nil || !store.search.isEmpty {
                 Button("Clear filters") { store.selectProject(nil) }.buttonStyle(.plain).font(appearance.font(10, weight: .semibold)).foregroundStyle(appearance.ink)
             }

@@ -8,18 +8,18 @@ Several conversations running in Claude Code, Codex and OpenCode. A few have fin
 
 kanbanana puts those conversations on one board. See what needs you, read a short reminder, and jump back into the right app. It lives in your menu bar, with a narrow **Focus** window that fits beside your work.
 
-[Watch the 56-second walkthrough](docs/media/kanbanana-demo.mp4) · [User guide](docs/USER-GUIDE.md) · [Build it locally](#build-from-source) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](PRIVACY.md)
+[Watch the 58-second walkthrough](docs/media/kanbanana-demo.mp4) · [User guide](docs/USER-GUIDE.md) · [Build it locally](#build-from-source) · [Compatibility](docs/COMPATIBILITY.md) · [Privacy](PRIVACY.md)
 
 <img src="docs/focus-beta.png" width="300" alt="Focus mode showing fictional Pocket weather, Trail guide and Launch notes conversations with short agent reports">
 
 *Screenshots and demo use fictional conversations.*
 
-**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.14** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
+**macOS · Apple Silicon · early beta.** Source builds are available now. Release candidate **0.4.15** is undergoing private installation testing; there is **no public app download yet**. [Releases](https://github.com/laurenceholt/kanbanana/releases)
 
 ## A small place to pick up the thread
 
 - **See what came back.** Ready to check shows the agent’s latest report; Needs me highlights a detected question or interruption. Other states remind you of your latest request.
-- **Keep your next move.** Use the **+** next to the star to add a checkable reminder to any card. You can also mark a round Dealt with or move it to To do.
+- **Keep your next move.** Use the **+** next to the star to add a checkable reminder to any card. The checklist icon opens **To do**, which gathers those cards across all statuses. Even after you mark the result Dealt with, your reminder stays on the card.
 - **Think in projects.** Group conversations across apps and multiple folders. Add a project goal. Your manual assignments stay put.
 - **Remember the conversation.** Expand the request history to retrace what you asked, one request at a time.
 - **Use the space you have.** Focus is a thin strip; Projects adds horizontal lanes; Columns puts everything on one board.
@@ -93,20 +93,21 @@ These integrations read private local file formats, which can change when the so
 
 | State | What it means |
 | --- | --- |
-| To do | You want another round later. Only you put cards here; each can have a reminder note. |
 | Running | The source has recent execution evidence, including tracked background tasks. |
 | Needs me | A detected question, required approval, error or interruption. Some native permission waits are not visible to the reader. |
 | Ready to check | The agent appears to have delivered. It does not certify correctness, tests or a Git push. |
 | Dealt with | Your acknowledgement of this round. A new request reactivates the card. |
 | Status unavailable | The app cannot establish the current state. Retry rereads the source; your notes and assignments are preserved. |
 
-Quiet cards move to the parking lot after seven days unless they have open reminders or are in To do. The full board’s archive-box button lets you find and restore parked cards. A temporary read failure never triggers automatic parking.
+**To do** counts cards with open reminders. Each card still has its own status. Tick its last reminder to clear it from To do.
+
+Quiet cards normally move to the parking lot after seven days unless they have open reminders. The full board’s archive-box button lets you find and restore parked cards. A temporary read failure never triggers automatic parking.
 
 ## Local by default
 
-There is no kanbanana account, telemetry service or developer-operated backend. Native source records are read-only. Project goals, To do notes and assignments belong to kanbanana and never modify Claude, Codex or OpenCode.
+There is no kanbanana account, telemetry service or developer-operated backend. Native source records are read-only. Project goals, card reminders and assignments belong to kanbanana and never modify Claude, Codex or OpenCode.
 
-**Optional OpenAI summaries:** save your own API key in Settings, then explicitly enable summaries. Saving a key alone does not enable them. Selected requests and latest agent reports go directly to OpenAI, billed to your API account. A ChatGPT subscription does not include API credit. Keys stay in macOS Keychain; project and To do notes are not sent.
+**Optional OpenAI summaries:** save your own API key in Settings, then explicitly enable summaries. Saving a key alone does not enable them. Selected requests and latest agent reports go directly to OpenAI, billed to your API account. A ChatGPT subscription does not include API credit. Keys stay in macOS Keychain; project goals and card reminders stay local.
 
 You can choose the model, exclude projects and set a daily attempt limit. The default is 100 attempts; each can retry once. This is an attempt cap, not a dollar budget. [Full privacy, retention and cost controls →](PRIVACY.md)
 

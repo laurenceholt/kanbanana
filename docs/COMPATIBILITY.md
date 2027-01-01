@@ -2,6 +2,10 @@
 
 Compatibility is based on dated observations and tests, not an official integration contract. The native-use matrix below records the September source-beta checks; later automated checks are listed separately.
 
+## 0.4.15 beta 1
+
+Build 20 unifies To do and reminders. Local tests cover migration of an existing board and restore from backup, blank notes, multiple reminders, missing histories, manual parking and preserving status when a reminder is completed. The tester reported a successful MacBook Air checklist on build 19. The new workflow still needs an upgrade check on the Air.
+
 ## 0.4.14 beta 1
 
 Build 19 addresses the blank macOS Settings window observed during the build 18 installation test. Startup tests cover an immediate first batch of cards, a final inventory, disabled sources and a retry. Local runs passed 127 Swift tests and 73 Python tests. The [MacBook Air test](DOWNLOAD-TEST.md) includes opening Settings from both entry points and checking the scan result.

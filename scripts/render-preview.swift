@@ -27,6 +27,7 @@ import SwiftUI
             }
         }
         store.parking = mode == "parking"
+        if mode == "reminders" { store.boardList = .reminders }
         let boats = state.projects.dropFirst().first ?? Project(name: "Example")
         if CommandLine.arguments.count > 2 { store.search = CommandLine.arguments[2] }
         if let artID = ProcessInfo.processInfo.environment["KANBAN_PREVIEW_ART"], let index = ArtBackdrop.artworks.firstIndex(where: { $0.id == artID }) {
@@ -63,7 +64,7 @@ import SwiftUI
         }
         let view = content.environment(\.artResourceRoot, resources).environment(\.colorScheme, BoardAppearance.saved(in: preferences).scheme).environment(\.boardAppearance, BoardAppearance.saved(in: preferences))
         let host = NSHostingView(rootView: view)
-        let boardMode = ["board", "stacks", "lanes", "outage", "parking", "emptyboard"].contains(mode)
+        let boardMode = ["board", "stacks", "lanes", "outage", "parking", "reminders", "emptyboard"].contains(mode)
         let width = Double(ProcessInfo.processInfo.environment["KANBAN_PREVIEW_WIDTH"] ?? (["focus", "emptyfocus"].contains(mode) ? "300" : boardMode ? "840" : ["settings", "summaries"].contains(mode) ? "540" : "500")) ?? 840
         host.frame = NSRect(x: 0, y: 0, width: width, height: mode == "artcrops" ? Double((ArtBackdrop.artworks.count + 5) / 6 * 325 + 80) : mode == "artlibrary" ? 570 : ["focus", "emptyfocus"].contains(mode) ? 740 : ["settings", "summaries"].contains(mode) ? 510 : mode == "welcome" ? 540 : boardMode ? 574 : 450)
         host.layoutSubtreeIfNeeded()

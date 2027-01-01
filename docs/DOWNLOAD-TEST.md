@@ -2,9 +2,9 @@
 
 Use the exact release artifact on an Apple Silicon Mac running macOS 14 or later. A second physical Mac is required before advertising broader binary compatibility. Do not use real conversation screenshots or exports in public reports.
 
-## Guided MacBook Air test for 0.4.14 (build 19)
+## Guided MacBook Air test for 0.4.15 (build 20)
 
-Use the notarized **kanbanana-0.4.14-arm64.dmg**. For a draft release, sign in to GitHub as the repository owner and find **kanbanana 0.4.14 beta 1** under Releases. Test the DMG first. No API key is needed.
+Use the notarized **kanbanana-0.4.15-arm64.dmg**. For a draft release, sign in to GitHub as the repository owner and find **kanbanana 0.4.15 beta 1** under Releases. Test the DMG first. No API key is needed.
 
 ### Stage 1 — install and open
 
@@ -30,8 +30,8 @@ If the card does not appear, stop at this stage and report the provider and the 
 
 ### Stage 3 — persistence and recovery
 
-1. In Focus, click **+** beside the star. Add two reminders, edit one and tick the other. Check that only the ticked reminder disappears. Star the card, add a project goal and a To do note, and change the background.
-2. Quit and reopen kanbanana. Check that the remaining reminder is visible on the collapsed To do card and that the notes, star, theme and assignment remain.
+1. In Focus, add two reminders to a Ready to check card using **+**. Check that its status stays put and the checklist count increases by one. Edit one reminder and tick the other. Mark the result Dealt with. Star the card, add a project goal and change the background.
+2. Quit and reopen kanbanana. Select **To do**. Check the remaining reminder, Dealt with status, star, theme, assignment and project goal. Tick the last reminder and confirm the card leaves To do and stays in Dealt with. If you upgraded, check that any former To do notes are reminders.
 3. Close the Air’s lid briefly, reopen it, and run another short request. Confirm monitoring resumes.
 4. If you use optional summaries, enable them with your own key through Settings, check one summary, then relaunch. A blank SecureField is normal; the saved-key indicator should still say the key is saved. Never paste the key into a chat.
 5. Repeat the local-conversation stage in each other supported app available on the Air. Try one provider at a time and then all available providers. For OpenCode, check that the card opens the exact conversation and shows both requests in its history.
@@ -50,7 +50,7 @@ The full checklist below records the release evidence. Keep fictional test data 
 - Test a Claude-only Mac, a Codex-only Mac, and a Mac with both providers. Record the app and macOS versions; one machine can cover more than one configuration, but a separate physical Mac is still needed.
 - Start a local conversation, observe Running, ask a question that requires a reply, then deliver a result. Check Needs me where the source records expose the wait, and Ready to check after delivery.
 - Open a card with the native app closed; verify it opens the correct conversation.
-- Mark a card Dealt with, send another request, and verify reactivation. Add a To do note and a project goal; relaunch and verify both persist.
+- Mark a card Dealt with, send another request, and verify reactivation. Add a reminder and project goal. Relaunch and verify both persist.
 - If using cloud summaries, enable them explicitly with your own API key. Verify summaries and Keychain persistence after relaunch. Saving the key alone must not enable cloud processing.
 - Sleep and wake the Mac during a run; verify monitoring recovers without losing notes or assignments.
 - Try the Focus and Projects layouts, resizing, and your usual display arrangement.

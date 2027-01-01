@@ -42,10 +42,10 @@ This experiment is **off by default** and is not part of the supported downloada
 
 ChatGPT cards come from the local catalog maintained by the desktop app with bundle identity `com.openai.codex` (the app itself may be named ChatGPT). Keep that app open so its catalog can refresh. Installing kanbanana alone does not fetch your ChatGPT cloud history; an API key does not change that.
 
-- Recent cataloged conversations appear as separate cards, initially under Ungrouped. Assign projects, star cards, add To do notes, park them, and mark them Dealt with as usual.
+- Recent cataloged conversations appear as separate cards, initially under Ungrouped. Assign projects, star cards, add reminders, park them, and mark them Dealt with as usual.
 - A fresh active-turn signal shows Running. An explicit unread-result signal shows Ready to check. Missing or old activity signals show Status unavailable; absence of activity is not proof of completion.
 - ChatGPT does not provide local message history in this catalog, so kanbanana cannot show request/report summaries or detect questions and errors for Needs me. Open the card to read the conversation on chatgpt.com.
-- A catalog timestamp change can reactivate a dealt-with card. Since individual requests are unavailable, a To do card remains a manual reminder; move it out yourself when starting the next round.
+- A catalog timestamp change can reactivate a dealt-with card. Your reminders stay until you check them off.
 - Retry rereads the catalog; it cannot force ChatGPT to publish a missing status. You can turn ChatGPT monitoring off independently in Settings.
 - Catalog absence never deletes or retires an existing card. Source schema changes are reported as Unsupported format and leave your curation intact.
 
@@ -63,7 +63,6 @@ ChatGPT cards come from the local catalog maintained by the desktop app with bun
 
 | State | What to do |
 | --- | --- |
-| **To do** | A reminder that you want another round. You move a card here yourself and can add a note. Start the next request in the original app. |
 | **Running** | The source records indicate work is in progress. |
 | **Needs me** | A detected question, required input or interruption. Open the conversation to respond. Some native permission prompts cannot be detected. |
 | **Ready to check** | The agent appears to have delivered a result. Open the conversation and check it. This doesn't certify correctness, passing tests, or a Git push. |
@@ -75,10 +74,19 @@ An empty **Ready to check** column does not mean no conversations were found. Ch
 ### Keep track of your next move
 
 - Click a card's **star** to keep it above other cards in lists.
-- Click the **Dealt with** button at the bottom right after reviewing a result. To do and Dealt with cards collapse; expand them to read more.
+- Click the **Dealt with** button at the bottom right after reviewing a result. Dealt with cards collapse. Their reminders stay visible.
 - Click **+** beside the star on any card, type a reminder and press **Return**. Add as many as you need. Reminders stay visible even on collapsed cards. Click the text to edit it or tick its square checkbox to remove just that reminder. The round check button still moves the card to **Dealt with**.
-- Drag a card to **To do** to add an optional next-step note. Delete that note when it is no longer needed; the project goal is separate.
-- Use the card's history control to see previous requests. Each request stays separate. Ready to check and Needs me show the latest agent report; other states remind you of your request.
+- Use the card’s history control to see previous requests. Ready to check and Needs me show the latest agent report. Other states remind you of your request.
+
+### To do
+
+Click the **checklist** at the top left of Focus or beside the archive box on the full board. Each card with an open reminder appears once, with its current status. The number counts cards, even if one has several reminders. Focus includes all projects. The full view respects your search and project selection.
+
+For example, add **Check Sunday trains** to a route comparison. You can leave it in Ready to check or mark the result Dealt with. Either way it stays in To do. A new request can move the card to Running without losing your reminder. Tick the last checkbox and the card leaves To do with its status unchanged.
+
+<img src="guide/to-do.png" width="330" alt="To do showing reminders on two Dealt with cards and a Running card">
+
+When upgrading, existing To do notes become reminders and cards previously in To do resume their underlying status. An old To do card without a note gets an editable **Follow up** reminder. The project goal stays separate.
 
 ### Organize projects
 
@@ -88,7 +96,7 @@ Drag a card onto a project chip or use its project assignment menu. A project ca
 
 ### Park and restore
 
-In the full board, the **archive-box** button opens the parking lot. Parked conversations stay recoverable; use their restore action to bring them back. Quiet cards normally park after seven days. Cards in To do and cards with open reminders stay on the board. A temporary source read failure does not itself park a card.
+In the full board, the **archive-box** button opens the parking lot. Parked conversations stay recoverable; use their restore action to bring them back. Quiet cards normally park after seven days. Cards with open reminders skip automatic parking. If you park one manually, you can still find it in To do. A temporary source read failure does not itself park a card.
 
 ## Appearance
 
@@ -121,7 +129,7 @@ Summaries help you scan the board. They don't run your agents, verify the work, 
 
 <img src="guide/summaries.png" width="550" alt="Summaries tab with API key and billing links and secure storage status">
 
-**Costs and privacy:** selected request text and the latest agent report go directly from your Mac to OpenAI. Project goals, card reminders and To do notes stay on your Mac. The default daily limit is 100 summary attempts; each can make up to two API calls. This is an attempt limit, not a dollar cap. Cost depends on your model and text length. Use the API platform's billing controls and usage reports as well.
+**Costs and privacy:** selected request text and the latest agent report go directly from your Mac to OpenAI. Project goals and card reminders stay on your Mac. The default daily limit is 100 summary attempts; each can make up to two API calls. This is an attempt limit, not a dollar cap. Cost depends on your model and text length. Use the API platform's billing controls and usage reports as well.
 
 Keep the default model unless you have a reason to change it. If you enter another model, click **Apply** and confirm that your API project has access. You can turn summaries off or delete the saved key at any time. Existing cached summaries may remain visible. Read [Privacy](../PRIVACY.md) for details and OpenAI data-handling links.
 

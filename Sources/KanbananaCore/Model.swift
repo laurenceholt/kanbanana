@@ -3,8 +3,10 @@ import Foundation
 package enum Column: String, Codable, CaseIterable, Sendable {
     case todo, running, needsMe, ready, dealtWith, unknown
     package var title: String { switch self { case .todo: "To do"; case .running: "Running"; case .needsMe: "Needs me"; case .ready: "Ready to check"; case .dealtWith: "Dealt with"; case .unknown: "Status unavailable" } }
-    package var symbol: String { switch self { case .todo: "square.dashed"; case .running: "circle.dotted"; case .needsMe: "hand.raised.fill"; case .ready: "checkmark.circle"; case .dealtWith: "checkmark.circle.fill"; case .unknown: "questionmark.circle" } }
-    package static let board: [Column] = [.todo, .running, .needsMe, .ready, .dealtWith]
+    package var symbol: String { switch self { case .todo: "checklist"; case .running: "circle.dotted"; case .needsMe: "hand.raised.fill"; case .ready: "checkmark.circle"; case .dealtWith: "checkmark.circle.fill"; case .unknown: "questionmark.circle" } }
+    // To do is a cross-status list. Keep the raw value for legacy boards.
+    package static let board: [Column] = [.running, .needsMe, .ready, .dealtWith]
+    package static let views: [Column] = [.todo] + board
 }
 package struct RequestItem: Codable, Sendable, Identifiable, Equatable {
     package init(id: String, text: String, time: Double) {
@@ -130,12 +132,12 @@ package struct Disposition: Codable, Sendable, Equatable {
     package var acknowledgedRevision: String?
     package var manualColumn: Column?
     package var manualRevision: String?
-    // Optional fields keep existing saved boards decodable. A reminder follows
-    // the last request, not execution events that can keep arriving afterward.
+    // Read only during migration of older boards and exports.
     package var todoRequestID: String?
     package var todoNote: String?
     // Card reminders span requests and columns. Older boards omit this field.
     package var reminders: [CardReminder]?
+    package var hasReminders: Bool { reminders?.isEmpty == false }
     // Optional so existing boards decode without a migration. Nil means off.
     package var priority: Bool?
 }
@@ -175,6 +177,32 @@ package struct SavedState: Codable, Sendable, Equatable {
     package var onboardingComplete: Bool?
 }
 
+package extension SavedState {
+    /// Consume both kinds of legacy data, even if a card is parked or its cache is missing.
+    /// Clearing the old fields prevents a completed reminder from returning on relaunch.
+    @discardableResult mutating func migrateTodoNotes() -> Bool {
+        var changed = false
+        for (id, var d) in dispositions {
+            let wasTodo = d.manualColumn == .todo
+            guard wasTodo || d.todoNote != nil || d.todoRequestID != nil else { continue }
+            let text = d.todoNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let task = text.isEmpty && wasTodo ? "Follow up" : text
+            if !task.isEmpty && d.reminders?.contains(where: { $0.text == task }) != true {
+                d.reminders = (d.reminders ?? []) + [CardReminder(text: task)]
+            }
+            if wasTodo {
+                d.manualColumn = nil
+                d.manualRevision = nil
+            }
+            d.todoNote = nil
+            d.todoRequestID = nil
+            dispositions[id] = d
+            changed = true
+        }
+        return changed
+    }
+}
+
 // Pure lifecycle reducer. Manual acknowledgement is tied to source evidence,
 // never just to the current wall clock or a recurring scan.
 package enum Lifecycle {
@@ -182,27 +210,22 @@ package enum Lifecycle {
         var d = saved
         let fresh = old.map { $0.revision != new.revision && new.eventTime >= $0.eventTime } ?? false
         if fresh {
-            let nextRequest = new.requests.last.map { $0.id != d.todoRequestID && $0.time >= (old?.requests.last?.time ?? 0) } ?? false
-            if d.manualColumn != .todo || nextRequest {
-                d.acknowledgedRevision = nil
-                d.manualColumn = nil
-                d.manualRevision = nil
-                d.todoRequestID = nil
-            }
+            d.acknowledgedRevision = nil
+            d.manualColumn = nil
+            d.manualRevision = nil
             d.parked = false
             d.parkedManually = false
         }
         let canAgeOut = new.state != .running && (new.state != .unknown || new.sourceMissing == true)
-        if d.manualColumn != .todo && d.reminders?.isEmpty != false && healthy && canAgeOut
+        if !d.hasReminders && healthy && canAgeOut
             && now - max(new.updated, d.restoredAt) >= 7 * 86400 {
             d.parked = true
         }
         return d
     }
     package static func column(_ card: Conversation, _ d: Disposition) -> Column {
-        if d.manualColumn == .todo { return .todo }
         if d.acknowledgedRevision == card.revision { return .dealtWith }
-        if d.manualRevision == card.revision, let column = d.manualColumn { return column }
+        if d.manualRevision == card.revision, let column = d.manualColumn, column != .todo { return column }
         if card.observationIssue != nil && card.state == .running { return .unknown }
         if card.state == .unknown { return .unknown }
         // Source observations can never create a personal reminder.

@@ -97,7 +97,6 @@ package enum BoardReconciler {
                 card.requests.removeAll { $0.id == marker.id }
                 if savedDisposition.acknowledgedRevision == old.revision { savedDisposition.acknowledgedRevision = card.revision }
                 if savedDisposition.manualRevision == old.revision { savedDisposition.manualRevision = card.revision }
-                if savedDisposition.todoRequestID == marker.id { savedDisposition.todoRequestID = card.requests.last?.id }
                 previous = card
             }
             var disposition = Lifecycle.reconcile(previous, card, savedDisposition,

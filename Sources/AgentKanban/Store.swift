@@ -13,14 +13,19 @@ import KanbananaServices
     @Published var needsOnboarding = false
     @Published var dataStatus: String?
     @Published var selectedProject: String?
-    @Published var parking = false
+    enum BoardList { case statuses, parking, reminders }
+    @Published var boardList: BoardList = .statuses
+    var parking: Bool {
+        get { boardList == .parking }
+        set { boardList = newValue ? .parking : .statuses }
+    }
+    var showingReminders: Bool { boardList == .reminders }
     @Published var search = ""
     @Published var error: String?
     @Published var readerError: String?
     @Published var scanning = true
     @Published var statusCheckMessage: String?
     @Published var updatedAt: Date?
-    @Published var todoNoteCard: Conversation?
     @Published var reminderEditor: ReminderEditor?
     @Published private(set) var historyLoading = Set<String>()
     @Published private(set) var historyHasMore: [String: Bool] = [:]
@@ -85,6 +90,7 @@ import KanbananaServices
             let loaded = try await repository.load()
             epoch = loaded.epoch
             saved = initial ?? loaded.state
+            if initial != nil { saved.migrateTodoNotes() }
             dataStatus = loaded.warning
             prepareProjectAppearance()
             needsOnboarding = monitoringEnabled && saved.onboardingComplete == false
@@ -125,7 +131,15 @@ import KanbananaServices
     func disposition(_ card: Conversation) -> Disposition { saved.dispositions[card.id] ?? Disposition() }
     func column(_ card: Conversation) -> Column { Lifecycle.column(card, disposition(card)) }
     func project(_ card: Conversation) -> Project? { saved.projects.first { $0.id == disposition(card).projectID } }
-    func count(_ column: Column) -> Int { cards.filter { !disposition($0).parked && self.column($0) == column }.count }
+    func includes(_ card: Conversation, in view: Column) -> Bool {
+        if view == .todo { return disposition(card).hasReminders }
+        return !disposition(card).parked && column(card) == view
+    }
+    func count(_ view: Column) -> Int { cards.filter { includes($0, in: view) }.count }
+    var listCount: Int {
+        if showingReminders { return count(.todo) }
+        return parking ? parkedCount : cards.count - parkedCount
+    }
     var enabledProviders: [ProviderID] {
         ProviderID.allCases.filter { !privacy.disabledProviders.contains($0.rawValue) }
     }
@@ -166,7 +180,7 @@ import KanbananaServices
     }
     var visible: [Conversation] {
         CardOrder.sorted(cards.filter { card in
-            disposition(card).parked == parking
+            (showingReminders ? includes(card, in: .todo) : disposition(card).parked == parking)
             && (selectedProject == nil || disposition(card).projectID == selectedProject)
             && matchesSearch(card)
         }, dispositions: saved.dispositions)
@@ -174,7 +188,7 @@ import KanbananaServices
     private func matchesSearch(_ card: Conversation) -> Bool {
         if search.isEmpty { return true }
         let details = disposition(card)
-        let text = [card.title, project(card)?.name, card.requests.last?.text, details.todoNote]
+        let text = [card.title, project(card)?.name, card.requests.last?.text]
             .compactMap { $0 }.joined(separator: " ")
         return text.localizedCaseInsensitiveContains(search)
             || details.reminders?.contains { $0.text.localizedCaseInsensitiveContains(search) } == true
@@ -225,7 +239,6 @@ import KanbananaServices
         queueSummaries()
     }
     func setNote(_ id: String, _ text: String) { send(.projectNote(id, text)) }
-    func setTodoNote(_ id: String, _ text: String) { send(.todoNote(id, text)) }
     func saveReminder(_ cardID: String, _ reminder: CardReminder) { send(.saveReminder(cardID, reminder)) }
     func completeReminder(_ cardID: String, _ reminderID: UUID) { send(.completeReminder(cardID, reminderID)) }
     func togglePriority(_ id: String) { send(.togglePriority(id)) }
@@ -245,9 +258,8 @@ import KanbananaServices
     }
     func assign(_ card: Conversation, to id: String) { send(.assign(card.id, id)) }
     func mark(_ card: Conversation, _ column: Column) {
-        let enteringTodo = column == .todo && self.column(card) != .todo
+        guard column != .todo else { return }
         send(.mark(card.id, column))
-        if enteringTodo { todoNoteCard = card }
     }
     func park(_ card: Conversation, _ value: Bool) { send(.park(card.id, value)) }
     func open(_ card: Conversation) {
@@ -423,6 +435,7 @@ import KanbananaServices
             historyHasMore.removeAll()
             prepareProjectAppearance()
             selectedProject = nil
+            boardList = .statuses
             search = ""
             error = nil
             dataStatus = "Board restored. Summaries are off. The previous board is in Backups or Recovery."

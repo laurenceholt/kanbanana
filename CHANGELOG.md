@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.4.14-beta.1 (release candidate)
+## 0.4.15-beta.1 (release candidate)
+
+App version 0.4.15, build 20.
+
+- To do collects cards with open reminders across all statuses, including Dealt with. Open it with the checklist in Focus or on the full board.
+- Existing To do notes become checkable reminders. Blank entries get an editable “Follow up” reminder. The upgrade backs up your board before conversion.
+- The 58-second walkthrough shows the updated workflow.
+
+## 0.4.14-beta.1 (previous candidate)
 
 App version 0.4.14, build 19. Supersedes build 18 for MacBook Air testing.
 
